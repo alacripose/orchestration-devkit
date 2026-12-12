@@ -1568,7 +1568,9 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // A real read returns the digest of the bytes, not a count.
-    let real = read("AGENTS.md", "T-1");
+    // The row proves the read route returns bytes and a digest, so it reads a file every tree declares.
+    // Before this it read the office fixture, and a clone without that file reported the route broken.
+    let real = read("README.md", "T-1");
     rows.push(CheckRow {
         state: if real["held"].as_bool() == Some(true)
             && real["digest"].as_str().map(|d| d.starts_with("blake3:")).unwrap_or(false) { "held" }
@@ -1585,7 +1587,8 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // A listing carries a digest over the listing itself.
-    let listed = list("probes", "T-1");
+    // A listing row lists a directory every tree declares, for the same reason.
+    let listed = list("src", "T-1");
     rows.push(CheckRow {
         state: if listed["held"].as_bool() == Some(true)
             && listed["digest"].as_str().map(|d| d.starts_with("blake3:")).unwrap_or(false) { "held" }
@@ -1595,7 +1598,8 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // A search is a read and needs its ticket, then actually finds something.
-    let found = search("family-permanent-fixture", "AGENTS.md", "T-1");
+    // The search row looks in the same declared file for a word that file carries.
+    let found = search("devkit", "README.md", "T-1");
     rows.push(CheckRow {
         state: if found["count"].as_u64().unwrap_or(0) >= 1 { "held" } else { "REFUSED" },
         check: "a-search-is-an-act-and-finds-what-is-there",
