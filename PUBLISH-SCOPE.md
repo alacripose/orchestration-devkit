@@ -94,3 +94,15 @@ binary               3137024 bytes
 ```
 
 `selftest` in that clone printed nothing inside the time limit. That fault stays open.
+## Your first act in a clone
+
+`devkit-marker.json` names the commit, the door bytes and the source it came from. This copy carries the marker of the owner's tree.
+
+An act therefore refuses with `drift-marker-unsigned` until you emit your own. Generate two keys and emit against your build:
+
+```sh
+./target/release/devkit-example keygen --a keys/you-a.key --b keys/you-b.key
+./target/release/devkit-example drift --emit --path devkit-marker.json --ticket "<your ticket>" --key-a keys/you-a.key --key-b keys/you-b.key
+```
+
+Run `drift --check` afterwards. It answers with the parent commit, the door bytes and the source.
