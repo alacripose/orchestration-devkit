@@ -29,6 +29,7 @@ mod stream;
 mod sweep;
 mod suite;
 mod surface;
+mod tempguard;
 mod transport;
 mod world;
 
@@ -100,6 +101,11 @@ pub fn selftest_rows() -> Vec<(bool, &'static str, String)> {
     }
     rows.extend(contour::selftest());
     rows.extend(cursor::selftest());
+    // The temp guard: every root it must refuse, the two places it must admit, and the message
+    // that names the rule.
+    for (held, detail) in tempguard::selftest_rows() {
+        rows.push((held, "temp-guard", detail));
+    }
     // The page door's contour admission rule, its fixture renderer and every pinned page in this repo.
     rows.extend(page::selftest());
     rows.extend(manifest::selftest());
@@ -220,9 +226,9 @@ pub(crate) fn utc_now_iso() -> String {
 /// the owner's work, printed nothing and exited 0: a silent wrong answer plus a GUI. Ala, verbatim:
 /// *"devkit-example's ui should never ever ever open"*. An unknown word is now `unknown-subcommand` with exit
 /// 1, and the window has one verb that also needs `--interactive`.
-  const VERBS: [&str; 39] = [
+  const VERBS: [&str; 40] = [
     "verify", "selftest", "stream", "mcp", "film", "launcher", "note", "judge", "audit", "hash",
-    "envelope", "page", "record", "keygen", "prove-write", "write", "read", "list", "search", "script", "run",
+    "envelope", "page", "record", "keygen", "prove-write", "write", "read", "list", "search", "script", "run", "lock-temp",
     "replace", "repo-check", "commit", "contour", "stack", "stills", "player", "sweep", "window", "scan",
     "debian-read", "remove", "desk", "remove-list", "debian-store", "debian-publish",
     "collab", "drift",
@@ -1598,6 +1604,32 @@ fn main() {
             }
         }
         // **A one-line correction through the kit, so fixing a record does not need a shell-built file.**
+        // **A temp folder is locked by a typed act, not by a shell.**
+        //
+        // The permission change is an act of this door: it needs a ticket, it names the temp root
+        // it may touch and nothing else, it reads the ACL before and after, and it proves the lock
+        // by attempting the write itself and printing the error the write gives.
+        Some("lock-temp") => {
+            let mut path = String::new();
+            let mut ticket = String::new();
+            let mut rest = args.iter().skip(1);
+            while let Some(argument) = rest.next() {
+                match argument.as_str() {
+                    "--path" => path = rest.next().cloned().unwrap_or_default(),
+                    "--ticket" => ticket = rest.next().cloned().unwrap_or_default(),
+                    _ => {}
+                }
+            }
+            if path.is_empty() || ticket.is_empty() {
+                eprintln!("usage: devkit-example lock-temp --path <temp root> --ticket <id>");
+                std::process::exit(2);
+            }
+            let answer = tempguard::lock(&path, &ticket);
+            println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
+            if answer["held"].as_bool() != Some(true) {
+                std::process::exit(1);
+            }
+        }
         Some("replace") => {
             let mut path = String::new();
             let mut find = String::new();

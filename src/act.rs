@@ -167,6 +167,12 @@ pub fn inside(path: &str, ticket: &str) -> Result<PathBuf, String> {
         PathBuf::from(OFFICE).join(path)
     };
     let normalised = resolved_target(&normalise(&joined));
+    // A temp folder is not a workspace. The guard sits here, inside the one function every act
+    // calls before it opens a file, so no act can be added later that walks past it.
+    if crate::tempguard::root_matched(&normalised.to_string_lossy()).is_some() {
+        return Err(format!("{}: {}", crate::tempguard::REFUSAL,
+                            crate::tempguard::message(&normalised.to_string_lossy())));
+    }
     let declared = declared()?;
     let named = project_from_ticket(ticket);
 
@@ -244,7 +250,9 @@ fn is_toolchain_path(path: &str) -> bool {
 
 /// The refusal code for a path refusal, in one place so the gate and the door cannot drift.
 pub(crate) fn refusal_code(refusal: &str) -> &'static str {
-    if refusal.starts_with("project-not-declared") {
+    if refusal.starts_with(crate::tempguard::REFUSAL) {
+        crate::tempguard::REFUSAL
+    } else if refusal.starts_with("project-not-declared") {
         "project-not-declared"
     } else if refusal.starts_with("ticket-does-not-name-the-project") {
         "ticket-does-not-name-the-project"

@@ -175,11 +175,11 @@ pub fn measure(window: &Window, op: &Value) -> Option<Value> {
         let outside_roots = !window.roots.is_empty() && !window.roots.iter().any(|root| under(path, root));
         if is_temp(path) {
             return Some(frame(
-                "window-path-outside",
+                crate::tempguard::REFUSAL,
                 "roots",
                 &roots_line,
                 window.register("no-temp-and-no-c"),
-                "the path is the operating system temp folder".to_string(),
+                crate::tempguard::message(path),
             ));
         }
         if !same_drive && !drives.is_empty() {
