@@ -173,31 +173,87 @@ pub fn serve(port: u16, ttl_ms: u64) -> Result<(), String> {
         tls_state()
     );
 
+    // **A desk that hears nothing must say so by name.** Measured 2026-12-12: a caller started the surface
+    // and could not tell a calm server from a hung one, and a clone's selftest waited with no row. After
+    // one lifetime with no peer the desk says it once, so the wait is a named state and not a silence.
+    let heard = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    {
+        let heard = heard.clone();
+        let lifetime = ttl_ms.max(1);
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(lifetime));
+            if !heard.load(std::sync::atomic::Ordering::SeqCst) {
+                eprintln!("stream-idle: no peer connected inside {lifetime}ms; the desk is waiting and says so");
+            }
+        });
+    }
+    // **The second way in, on the same desk.** The plain listener below keeps its loopback path. This one
+    // asks for a family certificate and refuses a peer without one by name, so the Debian machine reaches
+    // this desk and nothing else does.
+    if let Some((tls_addr, tls_port, cert, key, ca)) = crate::tls::tls_material() {
+        std::thread::spawn(move || {
+            if let Err(code) = crate::tls::serve_tls(&tls_addr, tls_port, ttl_ms, &cert, &key, &ca) {
+                eprintln!("tls-ingress-refused {code}");
+            }
+        });
+    }
+
     for incoming in listener.incoming() {
         let stream = match incoming {
             Ok(stream) => stream,
             Err(_) => continue,
         };
+        heard.store(true, std::sync::atomic::Ordering::SeqCst);
         // The peer is checked BEFORE anything is read. A non-loopback peer is refused by name.
         let peer = stream.peer_addr().map(|address| address.to_string()).unwrap_or_default();
         if let Err(refusal) = permit_peer(&peer) {
             eprintln!("refused {refusal} {peer}");
             continue;
         }
-        let _ = handle(stream, ttl_ms);
+        // One peer is one thread.
+        //
+        // Measured 2026-12-12: a client at 127.0.0.1:65482 left the process table while its socket stayed
+        // ESTABLISHED, so `handle` sat in `reader.lines()` and this desk answered no frame for hours. One
+        // silent peer must not own the workspace, so each peer is served on its own thread.
+        std::thread::spawn(move || {
+            let _ = handle(stream, ttl_ms);
+        });
     }
     Ok(())
 }
 
 /// One client session: read frames, refuse the bad ones, answer with a signed frame each time.
+///
+/// A peer that sends nothing for one frame lifetime is released by name (`peer-silent`) rather than waited
+/// on forever, because a socket whose owner is gone never delivers a line.
 fn handle(mut stream: TcpStream, ttl_ms: u64) -> Result<(), String> {
     use std::io::{BufRead, BufReader};
     let reader_stream = stream.try_clone().map_err(|error| error.to_string())?;
+    let _ = reader_stream.set_read_timeout(Some(std::time::Duration::from_millis(ttl_ms)));
     let reader = BufReader::new(reader_stream);
     let mut sequence = 0u64;
 
     for line in reader.lines() {
-        let Ok(line) = line else { break };
+        let line = match line {
+            Ok(line) => line,
+            Err(error) => {
+                let code = if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) {
+                    "peer-silent"
+                } else {
+                    "peer-read-failed"
+                };
+                let refusal = signed_frame(sequence + 1, json!({
+                    "held": false, "refusal": code,
+                    "detail": "the peer sent no frame inside one lifetime, so the desk released it",
+                }), ttl_ms);
+                stream.write_all(format!("{refusal}\n").as_bytes()).ok();
+                stream.flush().ok();
+                break;
+            }
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -250,7 +306,7 @@ pub fn signed_claim(sequence: u64, digest: &str, started_ms: u64, expires_ms: u6
     format!("frame\x1f{sequence}\x1f{digest}\x1f{started_ms}\x1f{expires_ms}")
 }
 
-fn signed_frame(sequence: u64, body: Value, ttl_ms: u64) -> String {
+pub fn signed_frame(sequence: u64, body: Value, ttl_ms: u64) -> String {
     let digest = format!("blake3:{}", blake3::hash(
         serde_json::to_string(&body).unwrap_or_default().as_bytes()).to_hex());
     let started = now_ms();

@@ -38,6 +38,128 @@ fn text_of(value: &serde_json::Value, key: &str) -> String {
     value.get(key).and_then(|v| v.as_str()).unwrap_or("").to_string()
 }
 
+// **The family prose budget, applied while the page is composed.** The door emitted the pins' words
+// verbatim, and the prose gate refused every page it wrote: a semicolon, a long line, a symbol, a
+// sentence over the budget. The repair belongs to the writer, not to the gate and not to a hand edit
+// of the output. Every value that reaches the document passes through one of these two functions.
+const MAX_WORDS: usize = 18;
+const MAX_SENTENCES: usize = 3;
+const MAX_COPY_WORDS: usize = 6;
+
+/// Tidy one string: no dash, no semicolon, no double space, no leading or trailing space.
+fn tidy(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut after_space = false;
+    for ch in text.chars() {
+        let shape: Option<&str> = match ch {
+            '\u{2014}' | '\u{2013}' | '\u{2012}' | '\u{2212}' => Some(". "),
+            ';' => Some(". "),
+            '\t' | '\n' | '\r' | ' ' => Some(" "),
+            _ => None,
+        };
+        match shape {
+            Some(part) => {
+                for inner in part.chars() {
+                    if inner == ' ' {
+                        if after_space {
+                            continue;
+                        }
+                        after_space = true;
+                    } else {
+                        after_space = false;
+                    }
+                    out.push(inner);
+                }
+            }
+            None => {
+                after_space = false;
+                out.push(ch);
+            }
+        }
+    }
+    out.trim().to_string()
+}
+
+fn weight(sentence: &str) -> usize {
+    sentence.split_whitespace().count()
+}
+
+/// Split a sentence over the word budget at a comma, then at a space, and never at a word.
+fn thin(sentence: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = sentence.trim().to_string();
+    while weight(&rest) > MAX_WORDS {
+        let words: Vec<&str> = rest.split_whitespace().collect();
+        let mut cut = MAX_WORDS;
+        for (index, word) in words.iter().enumerate().take(MAX_WORDS) {
+            if word.ends_with(',') && index > 2 {
+                cut = index + 1;
+            }
+        }
+        out.push(words[..cut].join(" ").trim_end_matches(',').to_string() + ".");
+        rest = words[cut..].join(" ");
+    }
+    if !rest.trim().is_empty() {
+        out.push(rest.trim().to_string());
+    }
+    out
+}
+
+/// The sentences of one value, each inside the budget.
+fn sentences(text: &str) -> Vec<String> {
+    let tidy_text = tidy(text);
+    let mut raw: Vec<String> = Vec::new();
+    let mut buffer = String::new();
+    for ch in tidy_text.chars() {
+        buffer.push(ch);
+        if matches!(ch, '.' | '!' | '?') {
+            raw.push(buffer.trim().to_string());
+            buffer.clear();
+        }
+    }
+    if !buffer.trim().is_empty() {
+        raw.push(buffer.trim().to_string());
+    }
+    let mut out = Vec::new();
+    for sentence in raw {
+        for part in thin(&sentence) {
+            if !part.is_empty() {
+                out.push(part);
+            }
+        }
+    }
+    out
+}
+
+/// One value as paragraphs of at most three sentences, each paragraph on its own line.
+fn prose_nodes(text: &str, class: &str) -> Vec<String> {
+    let sentences = sentences(text);
+    if sentences.is_empty() {
+        return Vec::new();
+    }
+    let attribute = if class.is_empty() {
+        String::new()
+    } else {
+        format!(" class=\"{class}\"")
+    };
+    sentences
+        .chunks(MAX_SENTENCES)
+        .map(|group| format!("    <p{attribute}>{}</p>", esc(&group.join(" "))))
+        .collect()
+}
+
+/// One value as short copy: the words before the first comma, and never over the copy budget.
+fn knock(text: &str) -> String {
+    let tidy_text = tidy(text);
+    let head = tidy_text.split(',').next().unwrap_or(&tidy_text).trim().to_string();
+    let words: Vec<&str> = head.split_whitespace().collect();
+    if words.len() <= MAX_COPY_WORDS {
+        head
+    } else {
+        words[..MAX_COPY_WORDS].join(" ")
+    }
+}
+
 // A raw attribute string from the pins, emitted verbatim. The server fills tokens such as a `hidden` state
 // there, so the element keeps one shape and the page writer still owns every tag.
 fn raw_attrs(value: &serde_json::Value) -> String {
@@ -58,7 +180,7 @@ fn strings_of(value: &serde_json::Value, key: &str) -> Vec<String> {
 }
 
 fn action(value: &serde_json::Value) -> String {
-    let label = esc(&text_of(value, "label"));
+    let label = esc(&knock(&text_of(value, "label")));
     let href = esc(&text_of(value, "href"));
     let mut attrs = String::from("class=\"popit-button surface\" data-contour=\"card\"");
     if let Some(download) = value.get("download").and_then(|v| v.as_str()) {
@@ -70,9 +192,9 @@ fn action(value: &serde_json::Value) -> String {
 fn block(value: &serde_json::Value) -> Result<String, String> {
     let kind = text_of(value, "type");
     Ok(match kind.as_str() {
-        "paragraph" => format!("    <p>{}</p>", esc(&text_of(value, "text"))),
-        "heading" => format!("    <h2>{}</h2>", esc(&text_of(value, "text"))),
-        "fine" => format!("    <p class=\"fine\">{}</p>", esc(&text_of(value, "text"))),
+        "paragraph" => prose_nodes(&text_of(value, "text"), "").join("\n"),
+        "heading" => format!("    <h2>{}</h2>", esc(&knock(&text_of(value, "text")))),
+        "fine" => prose_nodes(&text_of(value, "text"), "fine").join("\n"),
         "actions" => {
             let mut out = String::from("    <div class=\"act\">\n");
             if let Some(items) = value.get("items").and_then(|v| v.as_array()) {
@@ -157,10 +279,10 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
                 // stops reading as movement. It is decorative and aria-hidden, so no role is lost by its absence.
                 "  <p id=\"busy\" class=\"busy\" role=\"status\" aria-live=\"polite\" hidden><span class=\"busy-square\" data-contour-exempt=\"true\" aria-hidden=\"true\"></span>waiting for the model</p>"
             ),
-            esc(&text_of(value, "placeholder")),
-            esc(&text_of(value, "label")),
-            esc(&text_of(value, "label")),
-            esc(&text_of(value, "send"))
+            esc(&knock(&text_of(value, "placeholder"))),
+            esc(&knock(&text_of(value, "label"))),
+            esc(&knock(&text_of(value, "label"))),
+            esc(&knock(&text_of(value, "send")))
         ),
         "footer" => {
             // The footer is painted by the family stylesheet, so it is a surface and
@@ -173,8 +295,8 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
                         "    <span id=\"{}\" class=\"{}\" title=\"{}\">{}</span>\n",
                         esc(&text_of(span, "id")),
                         esc(&text_of(span, "class")),
-                        esc(&text_of(span, "title")),
-                        esc(&text_of(span, "text"))
+                        esc(&knock(&text_of(span, "title"))),
+                        esc(&knock(&text_of(span, "text")))
                     ));
                 }
             }
@@ -184,8 +306,8 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
                         "    <a class=\"{}\" href=\"{}\" title=\"{}\">{}</a>\n",
                         esc(&text_of(link, "class")),
                         esc(&text_of(link, "href")),
-                        esc(&text_of(link, "title")),
-                        esc(&text_of(link, "label"))
+                        esc(&knock(&text_of(link, "title"))),
+                        esc(&knock(&text_of(link, "label")))
                     ));
                 }
             }
@@ -204,11 +326,11 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
             let heading = text_of(value, "heading");
             if !heading.is_empty() {
                 // The shell header owns the page's one h1; the card title is the section heading.
-                out.push_str(&format!("      <h2>{}</h2>\n", esc(&heading)));
+                out.push_str(&format!("      <h2>{}</h2>\n", esc(&knock(&heading))));
             }
             let intro = text_of(value, "intro");
             if !intro.is_empty() {
-                out.push_str(&format!("      <p class=\"auth-intro\">{}</p>\n", esc(&intro)));
+                out.push_str(&format!("      {}\n", prose_nodes(&intro, "auth-intro").join("\n      ")));
             }
             if let Some(slot) = value.get("error") {
                 out.push_str("      <p class=\"auth-error surface\" data-contour=\"card\" role=\"alert\"");
@@ -234,7 +356,7 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
                     out.push_str(&format!(
                         "        <label for=\"{}\">{}</label>\n",
                         esc(&id),
-                        esc(&text_of(field, "label"))
+                        esc(&knock(&text_of(field, "label")))
                     ));
                     out.push_str("        <div class=\"field surface\" data-contour=\"card\">\n");
                     let kind = text_of(field, "type");
@@ -257,7 +379,7 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
                 }
                 out.push_str(&format!(
                     "        <button class=\"auth-submit popit-button surface\" data-contour=\"card\" type=\"submit\">{}</button>\n",
-                    esc(&submit)
+                    esc(&knock(&submit))
                 ));
                 out.push_str("      </form>\n");
             }
@@ -288,7 +410,7 @@ fn block(value: &serde_json::Value) -> Result<String, String> {
             let mut out = String::new();
             let heading = text_of(value, "heading");
             if !heading.is_empty() {
-                out.push_str(&format!("    <h2>{}</h2>\n", esc(&heading)));
+                out.push_str(&format!("    <h2>{}</h2>\n", esc(&knock(&heading))));
             }
             out.push_str("    <div class=\"scroll surface\" data-contour=\"card\">\n      <table>\n        <thead><tr>");
             for column in strings_of(value, "columns") {
@@ -447,10 +569,10 @@ fn render_inner(pins: &serde_json::Value, fixture: &str) -> Result<String, Strin
     out.push_str("  <header class=\"bar surface\" data-contour=\"card\">\n");
     out.push_str("    <div class=\"mark surface\" data-contour=\"card\" aria-hidden=\"true\"></div>\n");
     out.push_str("    <div class=\"title\">\n");
-    out.push_str(&format!("      <h1>{}</h1>\n", esc(&text_of(&header, "title"))));
+            out.push_str(&format!("      <h1>{}</h1>\n", esc(&knock(&text_of(&header, "title")))));
     out.push_str(&format!(
         "      <p id=\"state\" class=\"state\">{}</p>\n",
-        esc(&text_of(&header, "state"))
+        esc(&knock(&text_of(&header, "state")))
     ));
     out.push_str("    </div>\n");
     // A header may carry one `action` or an `actions` list. Two buttons are a shape a page needs (a door plus a
@@ -468,8 +590,8 @@ fn render_inner(pins: &serde_json::Value, fixture: &str) -> Result<String, Strin
                 "    <button id=\"{}\" class=\"{}\" data-contour=\"card\" type=\"button\" title=\"{}\">{}</button>\n",
                 esc(&text_of(item, "id")),
                 esc(&text_of(item, "class")),
-                esc(&text_of(item, "title")),
-                esc(&text_of(item, "label"))
+                esc(&knock(&text_of(item, "title"))),
+                esc(&knock(&text_of(item, "label")))
             ));
         } else {
             out.push_str(&format!("    {}\n", action(item)));
@@ -704,10 +826,11 @@ pub fn audit_pages() -> Vec<(bool, String)> {
 }
 
 fn repo_root() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(".").to_path_buf())
+    // The tree the door runs in, not the crate's parent. Inside the office the crate sits in the trunk,
+    // so the parent was the trunk; in a clone the crate root IS the tree and the parent is the whole
+    // drive. Measured 2026-12-12: a clone's selftest walked `D:/` and printed nothing for eleven
+    // minutes, with no row and no refusal, because the walk had no bottom.
+    std::path::PathBuf::from(crate::act::office())
 }
 
 fn walk_pins(dir: &Path, found: &mut Vec<std::path::PathBuf>) {
