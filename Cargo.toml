@@ -17,7 +17,9 @@ image = { version = "0.25.1", optional = true }
 smallvec = "1"
 # The movie runtime the player reads. On the owner's machine it sits in a sibling tree, so a clone
 # without that tree still builds the door. The `swf` feature asks for it.
-swf-cell-runtime = { path = "../projects/swf-cell-runtime", optional = true }
+# The movie runtime lives in a sibling tree on the owner's machine. This snapshot does not carry it, so
+# the line below is the one difference from the office manifest. A checkout with that tree restores it.
+# swf-cell-runtime = { path = "../projects/swf-cell-runtime", optional = true }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand = "0.8"
 serde = { version = "1", features = ["derive"] }
@@ -38,7 +40,7 @@ opt-level = 1
 # Empty by default, so `cargo build` in a fresh clone builds the headless door.
 default = []
 # The movie runtime, for the window and for the `film` reading.
-swf = ["dep:swf-cell-runtime"]
+swf = []
 # The window, the movie player and the frames written to PNG. Needs a display to link.
 surface = ["dep:gpui", "dep:image", "swf"]
 # The NV bridge readings.

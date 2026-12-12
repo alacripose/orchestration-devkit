@@ -1,0 +1,11 @@
+[package]
+name = "devkit-nvbridge"
+version = "0.1.0"
+edition = "2021"
+description = "The dev kit's nvbridge record: what the Vulkan-on-D3D12 path is, what was measured on it, and the refusals it carries."
+license = "MIT"
+
+# Zero dependencies, and that is the reason the draw lives in a kept C probe:
+# a Vulkan call needs `ash` or hand-written bindings, and both would be a
+# second implementation of binding generation. The record is data and checks.
+[dependencies]
