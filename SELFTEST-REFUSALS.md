@@ -53,3 +53,22 @@ The seven rows are:
 That is a machine fact, not a tree fact, so it reads as one rule here.
 
 The clone refuses the four rows above and no others. All four carry a registration here.
+
+## Refusals in an office life
+
+A life opened with `life --open` holds a sparse set of paths. That set is smaller than a clone, so ten rows refuse there. Each gets a verdict here: restore the path, repin the row, or register the reason.
+
+| row | cause | verdict |
+|---|---|---|
+| `a-surface-without-the-contour-is-refused` | the life has no `surface` feature | registered, a life is headless |
+| `the-contour-fixtures-exist` | `tests/fixtures` is outside the sparse set | restore, the fixtures belong in `LIFE_PATHS` |
+| `every-family-page-on-disk-holds` | a life carries no page | registered, a life is not a page |
+| `a-path-outside-the-office-is-work-outside-devkit` | the row names a declared project root | repin, the row reads the scope file this tree resolves |
+| `a-ticketed-read-returns-the-digest-of-the-bytes` | the life root holds no register | restore, `AGENTS.md` belongs in `LIFE_PATHS` |
+| `the-read-returns-the-bytes-rather-than-a-summary` | the same | restore, the same |
+| `a-listing-carries-a-digest-over-the-listing` | the row lists `probes/` | restore, the row lists `src/` |
+| `a-search-is-an-act-and-finds-what-is-there` | the row searches the register | restore, the same |
+| `remove-tree-refused` | the row removes the office trunk path | repin, the row removes a path this tree resolves |
+| `ratchet-window` | a life builds its window from its own ticket | registered, an office window names roots a life lacks |
+
+Three verdicts cover them: restore, repin, register. Wren adds the restore paths to the door's sparse list. The two repins follow the resolver rule the clone rows already use.
