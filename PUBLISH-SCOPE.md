@@ -68,4 +68,29 @@ Nothing else changed. The rules, the refusals, the scope list and the fixture st
 
 The office holds the exact lines in the authority log, under `logs/authority`.
 
-This checkout does not build alone. `Cargo.toml` reaches three sibling bins and two path dependencies outside this repository. A build difference also changes `door_digest` while `source_digest` holds.
+This checkout builds alone. `Cargo.toml` reaches no path outside this repository. `xattr-patch/` and `nvbridge/` travel with it.
+## The build, and the one manifest difference
+
+No feature is on by default. `cargo build --release` in a clone builds the headless door. It needs no display and no windowing library.
+
+Three features stay off. `surface` adds the window and the player.
+
+`swf` adds the movie runtime. `nvbridge` adds the NV bridge readings.
+
+This manifest differs from the office one by a single commented line. The office reads the movie runtime from a sibling tree.
+
+This snapshot carries no such tree, so that line sits commented and `swf` carries nothing here.
+
+`xattr-patch/` travels with this repository. The patch points at it by a relative path, so a Linux build resolves it.
+
+`nvbridge/` travels with this repository for the same reason.
+
+A clean clone of this repository builds. Measured on a machine that is not the owner's:
+
+```text
+cargo check          Finished dev profile in 14.86s, 0 errors
+cargo build          Finished release profile in 24.97s
+binary               3137024 bytes
+```
+
+`selftest` in that clone printed nothing inside the time limit. That fault stays open.
