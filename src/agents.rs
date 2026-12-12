@@ -466,7 +466,14 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // The file is connection-scoped: publish then revoke, and the path is gone.
-    let scratch = std::env::temp_dir().join("devkit-example-AGENTS.md");
+    // The check used the machine TEMP, and the family rule forbids work in a temp folder. On this
+    // machine TEMP is F:/Temp and the process may not write there, so the row failed for the wrong
+    // reason: the door could not create its own test file. The scratch lives in the office instead.
+    let scratch_dir = std::env::current_dir()
+        .unwrap_or_else(|_| std::path::PathBuf::from("."))
+        .join(".scratch");
+    let _ = std::fs::create_dir_all(&scratch_dir);
+    let scratch = scratch_dir.join("devkit-example-AGENTS.md");
     let published = publish(&scratch, "token-live", &fixture, &facts, &tools);
     let live = published.as_ref().map(|file| file.path.exists()).unwrap_or(false);
     let revoked = published.as_ref().map(revoke).map(|result| result.is_ok()).unwrap_or(false);

@@ -25,7 +25,7 @@ pub const LIFE_PATHS: [&str; 6] = [
     "orchestration-devkit/build-family.cmd",
     "tickets",
     "reports",
-    "probes",
+    "logs/authority",
 ];
 
 pub fn lives_root() -> PathBuf {
@@ -142,13 +142,6 @@ pub fn open(name: &str, ticket: &str, proof: &str) -> Value {
         Err(frame) => return frame,
     };
     let branch_name = branch(name);
-    let (branch_exit, _, _) = git(Path::new(ROOT), &["rev-parse", "--verify", branch_name.as_str()]);
-    if branch_exit == Some(0) {
-        return refused(
-            "life-branch-occupied",
-            &format!("branch {branch_name} already exists; a second life cannot own it"),
-        );
-    }
     if let Err(error) = std::fs::create_dir_all(lives_root().join(name)) {
         return refused("life-worktree-failed", &format!("{}", error));
     }
@@ -159,9 +152,14 @@ pub fn open(name: &str, ticket: &str, proof: &str) -> Value {
     // the paths a life needs, and checks out only those.
     let started = std::time::Instant::now();
     let tree_text = tree(name).to_string_lossy().to_string();
+    // **A shared clone, not a worktree.** `git worktree add` writes an index of about 4557 paths before
+    // it checks anything out, and that write took 208 s and then 59 s on this disk. A shared clone borrows
+    // the office's objects through alternates and writes its own small index, so the open no longer pays
+    // for the office's history and nothing in the office is copied.
+    let url = format!("file:///{ROOT}");
     let (add_exit, _, add_err) = git(
         Path::new(ROOT),
-        &["worktree", "add", "--no-checkout", "-b", branch_name.as_str(), tree_text.as_str()],
+        &["clone", "--no-checkout", "--shared", "--single-branch", url.as_str(), tree_text.as_str()],
     );
     if add_exit != Some(0) {
         return refused(
@@ -180,7 +178,8 @@ pub fn open(name: &str, ticket: &str, proof: &str) -> Value {
             &format!("sparse-checkout: {}", sparse_err.lines().rev().take(2).collect::<Vec<_>>().join(" ")),
         );
     }
-    let (checkout_exit, _, checkout_err) = git(&tree(name), &["checkout", "--quiet", branch_name.as_str()]);
+    let (checkout_exit, _, checkout_err) =
+        git(&tree(name), &["checkout", "--quiet", "-b", branch_name.as_str()]);
     if checkout_exit != Some(0) {
         return refused(
             "life-worktree-failed",
