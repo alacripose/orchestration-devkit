@@ -29,10 +29,36 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ## Build and run
 
 ```sh
-git clone https://github.com/alacripose/devkit-example
-cd devkit-example
+git clone https://github.com/alacripose/orchestration-devkit
+cd orchestration-devkit
 cargo build --release
 ```
+
+## Build the headless door
+
+`cargo build --release` builds the **headless** door. No feature is on by default, so the build needs
+no windowing library and no display. That is the build a machine without a screen uses, and the build a
+clone gets.
+
+The headless door carries every act: `read`, `write`, `prove-write`, `remove`, `replace`, `commit`,
+`repo-check`, `drift`, `hash`, `envelope`, `selftest`, `verify`, `stream`, `mcp`, `judge`, `audit`,
+`sweep`, `scan`, `page`, `record` and the Debian routes. It also carries `window`, and that verb refuses
+`surface-not-built` here rather than failing obscurely.
+
+The window, the movie player and the frames written to PNG need three features:
+
+| Feature | Adds | Needs |
+|---|---|---|
+| `swf` | the movie runtime, and the `film` reading | the sibling tree `../projects/swf-cell-runtime` |
+| `surface` | the window and the player | `swf`, plus a display to link against |
+| `nvbridge` | the NV bridge readings | the vendored `nvbridge` crate |
+
+```sh
+cargo build --release --features surface   # window and player, on a machine with a display
+```
+
+`swf` reads `../projects/swf-cell-runtime`, which is outside this repository. A clone that lacks that
+tree still builds the headless door; it cannot build `swf` or `surface`.
 
 Watch every refusal fire:
 

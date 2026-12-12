@@ -538,6 +538,14 @@ fn audit(orchestrator: &Path) -> Value {
 /// When a window genuinely cannot open (no display, no gpui surface) the refusal is reported as `window_refused` rather
 /// than being reported as a clean reading, because a state measured without a window is what `window-less-verdict`
 /// forbids.
+#[cfg(not(feature = "swf"))]
+fn film(_file: &str) -> Value {
+    // A headless build carries the verb and the refusal, so a caller learns which build answered.
+    json!({ "held": false, "refusal": "swf-feature-not-built",
+            "detail": "this door was built without the swf feature, so no stage opens" })
+}
+
+#[cfg(feature = "swf")]
 fn film(file: &str) -> Value {
     if file.trim().is_empty() {
         return json!({ "held": false, "refusal": "file-absent",
@@ -1166,6 +1174,12 @@ pub fn call(name: &str, arguments: &Value) -> Value {
         "nvbridge" => {
             // A query about one operation is an act of the same kind: without a receipt it is refused rather than
             // answered, which is the point of the module and the reason it exists.
+            #[cfg(not(feature = "nvbridge"))]
+            {
+                json!({ "held": false, "refusal": "nvbridge-feature-not-built",
+                        "detail": "this door was built without the nvbridge feature" })
+            }
+            #[cfg(feature = "nvbridge")]
             match arguments.get("operation").and_then(Value::as_str) {
                 Some(operation) => {
                     let receipt = arguments.get("receipt").and_then(Value::as_str).unwrap_or("");

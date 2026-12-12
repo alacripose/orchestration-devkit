@@ -202,6 +202,29 @@ fn run_git(root: &Path, args: &[&str], name: &str, email: &str) -> (Option<i32>,
 }
 
 /// Stage every change and commit it, carried by a signed claim over the message. Returns both frames.
+/// 
+/// The paths the index holds that this commit did not name. One tree and one index serve several session chats, so
+/// a staged path outside the caller's list is another session's work, and this commit must not carry it. A path counts
+/// as named when it equals an entry, or when one side is a suffix of the other on a `/` boundary, so a caller may name
+/// a file by its repository path or by a path with a directory prefix.
+fn foreign_paths(named: &[String], staged: &str) -> Vec<String> {
+    let mut foreign: Vec<String> = Vec::new();
+    for line in staged.lines() {
+        let path = line.trim().replace('\\', "/");
+        if path.is_empty() {
+            continue;
+        }
+        let listed = named.iter().any(|entry| {
+            entry == &path || path.ends_with(&format!("/{entry}")) || entry.ends_with(&format!("/{path}"))
+        });
+        if !listed {
+            foreign.push(path);
+        }
+    }
+    foreign.sort();
+    foreign
+}
+
 pub fn commit(
     path: &str,
     message: &str,
@@ -278,6 +301,27 @@ pub fn commit(
     }
     let staged = run_git(&root, &["diff", "--cached", "--name-only"], name, email);
     let staged_count = staged.1.lines().filter(|line| !line.trim().is_empty()).count();
+    // **A commit carries only the paths its caller names.** One tree and one index serve several session chats, so an
+    // index that still holds another session's staged paths would sweep them into this commit and hand the prose hook
+    // their files. When the caller names paths, every staged path must be one of them; otherwise the commit refuses
+    // and names the extras, so the other session commits its own work instead of this one carrying it.
+    if !stage.is_empty() {
+        let named: Vec<String> = stage.iter().map(|entry| entry.replace('\\', "/")).collect();
+        let foreign = foreign_paths(&named, &staged.1);
+        if !foreign.is_empty() {
+            return json!({
+                "held": false,
+                "code": "foreign-paths-staged",
+                "refusal": "foreign-paths-staged",
+                "detail": "the index holds staged paths this commit did not name; the session that staged them commits them",
+                "extra": foreign,
+                "named": named,
+                "staged": staged_count,
+                "head": run_git(&root, &["rev-parse", "HEAD"], name, email).1.trim(),
+                "root": root_text,
+            });
+        }
+    }
     if staged_count == 0 {
         return json!({ "held": false, "code": "commit-nothing-staged", "refusal": "commit-nothing-staged",
                        "detail": "git add staged no change, so there is nothing to commit", "root": root_text });
@@ -310,4 +354,26 @@ pub fn commit(
                     "stdout_digest": format!("blake3:{}", blake3::hash(commit_out.as_bytes()).to_hex()) },
         "ticket": ticket,
     })
+}
+
+#[cfg(test)]
+mod commit_path_list {
+    use super::foreign_paths;
+
+    #[test]
+    fn a_named_list_passes_when_the_index_holds_only_those_paths() {
+        let named = vec![
+            "tickets/BASEMENT-0008.md".to_string(),
+            "orchestration-devkit/src/gate.rs".to_string(),
+        ];
+        let staged = "orchestration-devkit/src/gate.rs\ntickets/BASEMENT-0008.md\n";
+        assert!(foreign_paths(&named, staged).is_empty());
+    }
+
+    #[test]
+    fn a_foreign_staged_path_is_named() {
+        let named = vec!["orchestration-devkit/src/gate.rs".to_string()];
+        let staged = "orchestration-devkit/src/gate.rs\ntickets/T-TAMSIN-0001.md\n";
+        assert_eq!(foreign_paths(&named, staged), vec!["tickets/T-TAMSIN-0001.md".to_string()]);
+    }
 }

@@ -6,11 +6,18 @@ description = "A signed, attested call with a gpui surface: the family devkit co
 license = "MIT"
 
 [dependencies]
-devkit-nvbridge = { path = "nvbridge" }
-gpui = "0.2.2"
-image = "0.25.1"
+# **Optional, and off by default.**
+#
+# A door that must never open a window cannot need a windowing library to build. On a headless
+# machine gpui has no display to build or link against, and a clone that cannot build is not a
+# published devkit. The `surface` feature turns the window and the movie player back on.
+devkit-nvbridge = { path = "nvbridge", optional = true }
+gpui = { version = "0.2.2", optional = true }
+image = { version = "0.25.1", optional = true }
 smallvec = "1"
-swf-cell-runtime = { path = "../projects/swf-cell-runtime" }
+# The movie runtime the player reads. On the owner's machine it sits in a sibling tree, so a clone
+# without that tree still builds the door. The `swf` feature asks for it.
+swf-cell-runtime = { path = "../projects/swf-cell-runtime", optional = true }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand = "0.8"
 serde = { version = "1", features = ["derive"] }
@@ -28,28 +35,21 @@ opt-level = 1
 #
 #     cargo test --release --bin swf-player --features gpui-test-harness
 [features]
-gpui-test-harness = ["gpui/test-support"]
+# Empty by default, so `cargo build` in a fresh clone builds the headless door.
+default = []
+# The movie runtime, for the window and for the `film` reading.
+swf = ["dep:swf-cell-runtime"]
+# The window, the movie player and the frames written to PNG. Needs a display to link.
+surface = ["dep:gpui", "dep:image", "swf"]
+# The NV bridge readings.
+nvbridge = ["dep:devkit-nvbridge"]
+gpui-test-harness = ["gpui/test-support", "surface"]
 
-[[bin]]
-name = "mcp-surface-probe"
-path = "../probes/mcp_surface.rs"
-
-# **The write door, called four times as an agent would call it.** The kit's own `write` is a CLI; this probe is
-# the record that the refusal holds on the surface every agent actually reaches.
-[[bin]]
-name = "mcp-write-door-probe"
-path = "../probes/mcp_write_door.rs"
-
-# **The AGENTS.md digest gate, called three times as an agent would call it.** A ticket with no digest, a ticket with
-# a digest of other bytes, and a ticket carrying the digest the door computes for itself. This is the record that the
-# register is checked on the door rather than promised in prose.
-[[bin]]
-name = "mcp-agents-gate-probe"
-path = "../probes/mcp_agents_gate.rs"
-
-[[bin]]
-name = "mcp-project-write"
-path = "../probes/mcp_project_write.rs"
+# **The four probe bins that lived here are gone from this manifest.**
+#
+# Their paths pointed at `../probes/*.rs`, outside the repository. A manifest that reaches outside
+# itself refuses to build anywhere the sibling tree is absent, and that is every clone. The probe
+# files stay where they are; the office builds them from its own tree.
 
 # **The flash player, as its own executable.**
 #
@@ -59,6 +59,7 @@ path = "../probes/mcp_project_write.rs"
 [[bin]]
 name = "swf-player"
 path = "src/bin/swf_player.rs"
+required-features = ["surface"]
 
 # **gpui's own test harness, so a button can actually be clicked in a test.**
 #

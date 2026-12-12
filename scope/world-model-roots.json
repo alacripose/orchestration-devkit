@@ -1,0 +1,16 @@
+{
+  "schema": "popit.world-model-roots/1",
+  "note": "The roots the owner named, listed by the filesystem and not by asking. Declared project roots come from scope/projects.json and are always swept; these roots find projects that are not on that roster yet.",
+  "roots": [
+    { "root": "F:/", "machine": "windows", "depth": 1 },
+    { "root": "F:/Documents", "machine": "windows", "depth": 2 },
+    { "root": "F:/Downloaded Files", "machine": "windows", "depth": 2 },
+    { "root": "C:/Users/ala", "machine": "windows", "depth": 2 },
+    { "root": "C:/Users/ala/Documents", "machine": "windows", "depth": 2 },
+    { "root": "C:/Users/ala/Downloads", "machine": "windows", "depth": 2 },
+    { "root": "D:/Users/alacrity/Documents", "machine": "windows", "depth": 4 },
+    { "root": "D:/Users/alacrity/Downloads", "machine": "windows", "depth": 2 },
+    { "root": "F:/Documents/systems_orchestration_manager", "machine": "windows", "depth": 1 },
+    { "root": "F:/Documents/systems_orchestration_manager/projects", "machine": "windows", "depth": 2 }
+  ]
+}

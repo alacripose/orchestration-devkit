@@ -1,0 +1,59 @@
+{
+  "schema": "popit.devkit-programs/1",
+  "programs": [
+    {
+      "project": "deadlock-model-forge-bridge",
+      "name": "cargo",
+      "path": "F:/Documents/deadlock-model-forge-bridge/build/cargo.exe",
+      "digest": "blake3:169554e514d81be9b117e1961789fed332ff49b3a0fba3cb4a002052deec7ef8"
+    },
+    {
+      "project": "Reduced_CSDK_13",
+      "name": "resourcecompiler.exe",
+      "path": "C:/Users/ala/Downloads/Reduced_CSDK_13/game/bin/win64/resourcecompiler.exe",
+      "digest": "blake3:b79040bf25fff4f76c288eea5d20b39d41bb95b1d4efc67fcfe4c1912ac0bea9"
+    },
+    {
+      "project": "deadlock-model-forge-bridge",
+      "name": "blender.exe",
+      "path": "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe",
+      "digest": "blake3:60722297b1e04a8d01540e8b9ee0ee6618d816171346f22494e3d03a5b97049f"
+    },
+    {
+      "project": "deadlock-model-forge-bridge",
+      "name": "deadlock-model-forge-bridge",
+      "path": "F:/Documents/deadlock-model-forge-bridge/target/release/deadlock-model-forge-bridge.exe",
+      "digest": "blake3:ed45a2876da1bd7e972f1b281b4858398e00b1eb891ac4ff3d2bbe8dd7874eb5"
+    },
+    {
+      "project": "deadlock-model-forge-bridge",
+      "name": "page-pin",
+      "path": "F:/Documents/deadlock-model-forge-bridge/target/release/page-pin.exe",
+      "digest": "blake3:0e23dba596995345dc360027707fcdf5f49e02b34a0d446f9f1653a7d2881fed"
+    },
+    {
+      "project": "deadlock-classic",
+      "name": "Source2Viewer-CLI.exe",
+      "path": "C:/Users/ala/Downloads/cli-windows-x64/Source2Viewer-CLI.exe",
+      "digest": "blake3:bef21fde8af1eadb1c42ed57c48230e8b2cac79698ff5781c3ee1ffef5ef983d"
+    },
+    {
+      "project": "deadlock-classic",
+      "name": "ssh.exe",
+      "path": "C:/Windows/System32/OpenSSH/ssh.exe",
+      "digest": "blake3:3d075b7271ef2b97c488c2b7f646e8ca9c08f207c8eacfeb01d4922280e2bbd2"
+    },
+    {
+      "project": "deadlock-classic",
+      "name": "curl.exe",
+      "path": "C:/Windows/System32/curl.exe",
+      "digest": "blake3:8ee207ad3a91194c0b36f22c562d8f14417dbf41b7bb0a7061732b23d3193e72"
+    },
+    {
+      "project": "systems_orchestration_manager",
+      "name": "build-family",
+      "path": "F:/Documents/systems_orchestration_manager/orchestration-devkit/build-family.cmd",
+      "digest": "blake3:5d0443cc4c51e44a31904bbf459a6c883459b458f26848d4fc74f6302cbd73bc"
+    }
+  ]
+}

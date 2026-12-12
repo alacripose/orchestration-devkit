@@ -19,15 +19,21 @@ mod gate;
 mod manifest;
 mod marker;
 mod mcp;
+// The NV bridge readings, off unless the feature asks for them.
+#[cfg(feature = "nvbridge")]
 mod nvbridge;
 mod pad;
 mod ratchet;
 mod page;
+// The window and the movie player, off unless the feature asks for them. A headless door builds
+// without a windowing library, which is what lets it build on a machine with no display.
+#[cfg(feature = "surface")]
 mod player;
 mod stack;
 mod stream;
 mod sweep;
 mod suite;
+#[cfg(feature = "surface")]
 mod surface;
 mod tempguard;
 mod transport;
@@ -111,6 +117,7 @@ pub fn selftest_rows() -> Vec<(bool, &'static str, String)> {
     rows.extend(manifest::selftest());
     rows.extend(stack::selftest());
     rows.extend(mcp::selftest());
+    #[cfg(feature = "nvbridge")]
     for row in nvbridge::selftest() {
         rows.push((row.state == "held", row.check, row.detail));
     }
@@ -1753,6 +1760,7 @@ fn main() {
         //
         // This mode renders each frame through the same `Stage::paint` the window uses and writes it directly, so frame N
         // is frame N. It is deterministic, it needs no window, and it can be diffed against a reference without racing it.
+        #[cfg(feature = "surface")]
         Some("stills") => match args.get(1) {
             Some(path) => {
                 let out = args.get(2).cloned().unwrap_or_else(|| "reports/stills".to_string());
@@ -1777,6 +1785,7 @@ fn main() {
         // The file is required rather than defaulted. A player that opens on whatever it finds first is the same
         // failure as a probe that reports a pass for a file it never opened: the window would show SOME movie and the
         // person would reasonably think it was the one they named.
+        #[cfg(feature = "surface")]
         Some("player") => match args.get(1) {
             Some(path) => match player::run(Some(std::path::PathBuf::from(path))) {
                 Ok(()) => {}
@@ -1862,7 +1871,17 @@ fn main() {
                 eprintln!("REFUSED window-needs-interactive: `window` opens the gpui surface only when the caller also passes --interactive; nothing opened");
                 std::process::exit(2);
             }
-            surface::run()
+            // The one call that paints. A headless build carries the verb, the flag rule and the
+            // refusal, so a caller learns which build answered instead of seeing nothing.
+            #[cfg(feature = "surface")]
+            {
+                surface::run()
+            }
+            #[cfg(not(feature = "surface"))]
+            {
+                eprintln!("REFUSED surface-not-built: this door was built without the surface feature; nothing opened");
+                std::process::exit(2);
+            }
         }
         // An unknown word is refused by name and never falls through to the window. The match has no `_` arm.
         other => refuse_unknown_subcommand(other),

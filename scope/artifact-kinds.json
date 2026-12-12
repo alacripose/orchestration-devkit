@@ -1,0 +1,35 @@
+{
+  "schema": "popit.artifact-kinds/1",
+  "note": "One data file. The first rule that matches owns the row, so a specific class is placed above the general one. Extend a kind here; the sweep does not change.",
+  "include_ext": [
+    "md", "markdown", "doc", "docx", "pdf", "txt", "rst",
+    "json", "jsonl", "ndjson", "yaml", "yml", "toml", "csv", "xml",
+    "rs", "py", "js", "mjs", "cjs", "ts", "tsx", "jsx", "cs", "go", "java",
+    "c", "h", "hpp", "cpp", "lua", "sh", "ps1", "sql", "glsl",
+    "html", "htm", "css", "log"
+  ],
+  "include_names": ["agents", "agents-log", "makefile", "dockerfile"],
+  "secret_suffix": [".key", ".pem", ".p12", ".pfx", ".keystore"],
+  "skip_dirs": [
+    ".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", ".cache",
+    ".next", ".pytest_cache", ".mypy_cache", ".ruff_cache", "coverage", ".turbo",
+    "teraboxtmp", "terabox", "onedrive", "dropbox",
+    "target"
+  ],
+  "rules": [
+    { "kind": "contract", "name_any": ["contract", "contracts", "terms", "colorado", "agreement", "engagement"] },
+    { "kind": "dictionary-probe", "name_any": ["dictionary", "lexicon", "dict"] },
+    { "kind": "axis", "path_any": ["axis"] },
+    { "kind": "star", "name_any": ["star", "starmap", "stars"] },
+    { "kind": "audit-probe", "match": "all", "name_any": ["probe", "audit", "gate", "check"], "ext": ["rs", "py", "mjs", "js", "sh", "ps1"] },
+    { "kind": "witness", "name_any": ["witness", "attest", "receipt"] },
+    { "kind": "evidence", "name_any": ["evidence", "runlog", "authority"] },
+    { "kind": "register", "name_any": ["register", "ledger", "roster", "agents", "index", "census", "manifest"] },
+    { "kind": "schema", "name_any": ["schema"] },
+    { "kind": "record-bundle", "ext": ["jsonl", "ndjson"] },
+    { "kind": "document", "ext": ["md", "markdown", "doc", "docx", "pdf", "txt", "rst"] },
+    { "kind": "code", "ext": ["rs", "py", "js", "mjs", "cjs", "ts", "tsx", "jsx", "cs", "go", "java", "c", "h", "hpp", "cpp", "lua", "sh", "ps1", "sql", "glsl"] },
+    { "kind": "surface", "ext": ["html", "htm", "css"] },
+    { "kind": "data", "ext": ["json", "yaml", "yml", "toml", "csv", "xml", "log"] }
+  ]
+}
