@@ -907,15 +907,19 @@ pub fn remove_selftest() -> Vec<crate::envelope::CheckRow> {
         }
         other => row("refused", "remove-wildcard-refused", format!("answered {:?}", other)),
     });
-    let tree = remove_with_proof("orchestration-devkit/src", "T-SELFTEST@systems_orchestration_manager", "");
+    // A directory every tree has, named by the resolved root rather than the office trunk, so a clone
+    // reports the tree refusal instead of "nothing there".
+    let tree_path = format!("{}/src", office());
+    let tree = remove_with_proof(&tree_path, "T-SELFTEST@systems_orchestration_manager", "");
     rows.push(match tree["refusal"].as_str() {
         Some("remove-tree-refused") => {
             row("held", "remove-tree-refused", "a directory is refused by name".into())
         }
         other => row("refused", "remove-tree-refused", format!("answered {:?}", other)),
     });
-    let scope = remove_with_proof("orchestration-devkit/scope/projects.json",
-                                 "T-SELFTEST@systems_orchestration_manager", "");
+    // The declaration at the path this tree resolves, which is the trunk in the office and the root in a clone.
+    let scope_path = scope_file().display().to_string();
+    let scope = remove_with_proof(&scope_path, "T-SELFTEST@systems_orchestration_manager", "");
     rows.push(match scope["refusal"].as_str() {
         Some("scope-declaration-immutable") => row("held", "remove-scope-immutable",
                                                    "the declared scope is not removable".into()),
@@ -1568,7 +1572,9 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // A real read returns the digest of the bytes, not a count.
-    let real = read("AGENTS.md", "T-1");
+    // The row proves the read route returns bytes and a digest, so it reads a file every tree declares.
+    // Before this it read the office fixture, and a clone without that file reported the route broken.
+    let real = read("README.md", "T-1");
     rows.push(CheckRow {
         state: if real["held"].as_bool() == Some(true)
             && real["digest"].as_str().map(|d| d.starts_with("blake3:")).unwrap_or(false) { "held" }
@@ -1585,7 +1591,8 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // A listing carries a digest over the listing itself.
-    let listed = list("probes", "T-1");
+    // A listing row lists a directory every tree declares, for the same reason.
+    let listed = list("src", "T-1");
     rows.push(CheckRow {
         state: if listed["held"].as_bool() == Some(true)
             && listed["digest"].as_str().map(|d| d.starts_with("blake3:")).unwrap_or(false) { "held" }
@@ -1595,7 +1602,8 @@ pub fn selftest() -> Vec<CheckRow> {
     });
 
     // A search is a read and needs its ticket, then actually finds something.
-    let found = search("family-permanent-fixture", "AGENTS.md", "T-1");
+    // The search row looks in the same declared file for a word that file carries.
+    let found = search("devkit", "README.md", "T-1");
     rows.push(CheckRow {
         state: if found["count"].as_u64().unwrap_or(0) >= 1 { "held" } else { "REFUSED" },
         check: "a-search-is-an-act-and-finds-what-is-there",
@@ -1685,7 +1693,9 @@ pub fn selftest() -> Vec<CheckRow> {
     }
 
     // The declaration cannot be rewritten under an ordinary ticket, so a ticket cannot widen its own reach.
-    let widened = write(SCOPE_FILE, "{}", "T-1");
+    // The declaration this tree carries, resolved rather than assumed, so the refusal is the scope rule
+    // in a clone as well as in the office.
+    let widened = write(&scope_file().display().to_string(), "{}", "T-1");
     rows.push(CheckRow {
         state: if widened["refusal"].as_str() == Some("scope-declaration-immutable") {
             "held" } else { "REFUSED" },

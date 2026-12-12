@@ -65,8 +65,20 @@ struct Classes {
     rules: Vec<Rule>,
 }
 
+/// A file the sweep declares, resolved in the tree the door runs in.
+///
+/// The constant is written from the office root, so it carries the `orchestration-devkit/` trunk. A
+/// clone keeps the kit at its own root, so the trunk is dropped when this tree has no such directory.
 fn office_file(relative: &str) -> PathBuf {
-    PathBuf::from(act::office()).join(relative)
+    let root = PathBuf::from(act::office());
+    let trunk = root.join(relative);
+    if trunk.exists() {
+        return trunk;
+    }
+    match relative.strip_prefix("orchestration-devkit/") {
+        Some(bare) => root.join(bare),
+        None => trunk,
+    }
 }
 
 fn strings(value: Option<&Value>) -> Vec<String> {

@@ -524,7 +524,24 @@ fn main() {
     // commit or door-binary digest does not match refuses by name, so a copy that carries these file
     // names and a changed rule cannot pass for the same devkit. The verbs that inspect a marker are
     // exempt, so a stale marker is readable rather than a lockout.
+    // **An unknown word is not an act.** The marker gate refuses a stale door before any act is dispatched.
+    // A word this binary does not answer is not an act, so its refusal is `unknown-subcommand` and it comes
+    // before the gate. Otherwise a stale marker renames the refusal and the unknown word goes unmeasured.
+    match args.first().map(String::as_str) {
+        Some(word) if !VERBS.contains(&word) => refuse_unknown_subcommand(Some(word)),
+        None => refuse_unknown_subcommand(None),
+        _ => {}
+    }
+
     if let Some(frame) = marker::startup_gate(&args) {
+        // **A refusal says REFUSED in its own word, whatever else it carries.** The JSON frame stays, so a
+        // caller keeps the code and its evidence. The first line is the word, so a reader and a selftest
+        // row see the same refusal the other routes print, and a gate that fires first cannot hide it.
+        eprintln!(
+            "REFUSED {}: {}",
+            frame["refusal"].as_str().unwrap_or("refusal-absent"),
+            frame["detail"].as_str().unwrap_or("")
+        );
         println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
         std::process::exit(1);
     }

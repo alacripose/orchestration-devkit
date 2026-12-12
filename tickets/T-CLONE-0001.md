@@ -1,8 +1,6 @@
 # T-CLONE-0001: a clone writes inside its own tree
 
-This ticket travels with the snapshot, so a clone owner can write, prove a write and commit inside
-the tree they cloned. Every root is written against the tree, and the act resolves it from the door
-that runs there.
+This ticket travels with the snapshot. A clone owner can write, prove a write and commit inside the tree they cloned. The act resolves each root from the door that runs in that tree.
 
 | Clause 17 | Value |
 |---|---|
