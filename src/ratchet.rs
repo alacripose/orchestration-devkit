@@ -76,7 +76,7 @@ impl Window {
             .unwrap_or_default();
         Window {
             ticket: value.get("ticket").and_then(Value::as_str).unwrap_or("").to_string(),
-            roots: texts("roots"),
+            roots: texts("roots").into_iter().map(|root| window_root(&root)).collect(),
             tools: texts("tools"),
             capabilities,
             withdrawn_readers: texts("withdrawn_readers"),
@@ -91,6 +91,22 @@ impl Window {
             .cloned()
             .unwrap_or(Register { path: "(no register row)".to_string(), digest: String::new(), rule: rule.to_string() })
     }
+}
+
+/// A window root written against the tree is measured from the tree the door runs in.
+///
+/// A snapshot cannot name a drive, so its ticket names `.` for the tree. The act resolves that here: a
+/// clone's window is the clone, and the office's window is the office, from the same ticket text.
+pub fn window_root(root: &str) -> String {
+    let text = root.trim().replace('\\', "/");
+    let trimmed = text.trim_end_matches('/');
+    if trimmed.is_empty() || trimmed == "." {
+        return crate::act::office().to_string();
+    }
+    if trimmed.contains(':') || trimmed.starts_with('/') {
+        return trimmed.to_string();
+    }
+    format!("{}/{}", crate::act::office(), trimmed.trim_start_matches("./"))
 }
 
 /// The window path: an explicit argument, else the office copy, so a run never depends on the cwd.
@@ -111,7 +127,16 @@ pub fn load(explicit: &str) -> Result<Window, String> {
 
 fn is_temp(path: &str) -> bool {
     let text = path.to_lowercase().replace('\\', "/");
-    text.contains("/temp/") || text.contains("/tmp/") || text.contains("/appdata/local/temp")
+    // A temp root is often answered as the directory itself, `F:/temp`, and not only as a file under it.
+    // The first form matched `/temp/` with both slashes, so `F:/temp` fell through to the drive test and
+    // answered `window-path-outside`. That is the wrong refusal name: the act was refused, but a reader
+    // who greps for `temp-path-refused` learned nothing about it.
+    let trimmed = text.trim_end_matches('/');
+    trimmed.ends_with("/temp")
+        || trimmed.ends_with("/tmp")
+        || text.contains("/temp/")
+        || text.contains("/tmp/")
+        || text.contains("/appdata/local/temp")
 }
 
 fn drive(path: &str) -> String {
@@ -334,9 +359,30 @@ fn backticked_paths(value: &str) -> Vec<String> {
         .skip(1)
         .step_by(2)
         .map(str::trim)
-        .filter(|part| part.len() > 2 && (part.contains(":/") || part.contains(":\\") || part.starts_with('/')))
+        .filter(|part| is_path(part))
         .map(|part| part.replace('\\', "/").trim_end_matches('/').to_string())
         .collect()
+}
+
+/// Whether a table cell names a path.
+///
+/// A ticket that travels with a tree cannot name an absolute path on the machine it lands on, so a
+/// relative root counts as a path here. `window_root` resolves it against the door's own tree.
+/// A segment of `..` does not count: a root above the tree would measure writes outside it.
+fn is_path(part: &str) -> bool {
+    if part.is_empty() || part.len() > 120 {
+        return false;
+    }
+    if part.contains(":/") || part.contains(":\\") || part.starts_with('/') {
+        return true;
+    }
+    if part.chars().any(char::is_whitespace) || part.contains('|') {
+        return false;
+    }
+    if part.split(['/', '\\']).any(|segment| segment == "..") {
+        return false;
+    }
+    part.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/' | '\\'))
 }
 
 fn backticked_words(value: &str) -> Vec<String> {
@@ -386,7 +432,7 @@ pub fn window_from_ticket_text(text: &str) -> Result<Window, String> {
         if label.contains("project") || label.contains("scope") || label.contains("authorized root")
             || label.contains("repositor")
         {
-            roots.extend(backticked_paths(value));
+            roots.extend(backticked_paths(value).into_iter().map(|root| window_root(&root)));
         }
         if label.contains("tool") {
             let named = backticked_words(value);
@@ -546,6 +592,32 @@ pub fn selftest() -> Vec<CheckRow> {
         check: "ratchet-cases",
         detail: format!("{refused} of {} cases refused with their named code, one control held", total),
     });
+
+    // A person writes the same temp path several ways: backslashes, the folder itself, upper case.
+    // The rule is one rule, and every spelling must carry the same refusal name. A disagreement here
+    // is a miss in the name, even when the act is refused.
+    for (case, spelling) in [
+        ("temp-path-with-backslashes", "F:\\temp\\note.md"),
+        ("temp-folder-itself-tmp", "F:/tmp"),
+        ("temp-path-upper-case", "C:/Users/ala/AppData/Local/TEMP/x.json"),
+    ] {
+        let op = json!({ "op": "read_file", "path": spelling, "tool": "read_file" });
+        match measure(&window, &op) {
+            Some(frame) if frame["refusal"].as_str() == Some("temp-path-refused") => rows.push(CheckRow {
+                state: "held",
+                check: "ratchet-refusal",
+                detail: format!("{case} refuses with temp-path-refused"),
+            }),
+            other => rows.push(CheckRow {
+                state: "refused",
+                check: "ratchet-refusal",
+                detail: format!(
+                    "{case} answered {} and the case expects temp-path-refused",
+                    other.map(|frame| frame["refusal"].to_string()).unwrap_or_else(|| "ACCEPTED".to_string())
+                ),
+            }),
+        }
+    }
 
     // The window now comes from a ticket file. A real ticket is read and derived; a file wider than
     // that ticket is refused; an unknown ticket has no window at all.

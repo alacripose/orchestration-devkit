@@ -1584,11 +1584,15 @@ pub fn selftest() -> Vec<(bool, &'static str, String)> {
 
     // A tree that carries no register of its own inherits the office one, which is the row that keeps `civilians`
     // and the project trees inside one register rather than outside every register.
-    let civilians = format!("{}/civilians", crate::act::office());
-    let inherited = crate::act::governing_agents(std::path::Path::new(&civilians));
+    // The probe directory is one every tree has, and the register it inherits is the one at the root of
+    // this tree — whichever tree runs the row. Before this the row named the office directory and the office
+    // parent, so a clone with its own register reported the inheritance broken.
+    let loose = format!("{}/src", crate::act::office());
+    let inherited = crate::act::governing_agents(std::path::Path::new(&loose));
+    let office_root = std::path::PathBuf::from(crate::act::office());
     rows.push((
         inherited.as_ref().map(|file| file.ends_with("AGENTS.md")
-            && file.parent().map(|parent| parent.ends_with("systems_orchestration_manager")) == Some(true))
+            && file.parent().map(|parent| office_root.starts_with(parent)).unwrap_or(false))
             .unwrap_or(false),
         "a-tree-with-no-register-of-its-own-inherits-the-office-register",
         format!("{:?}", inherited.map(|file| file.display().to_string())),

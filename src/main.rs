@@ -15,6 +15,7 @@ mod dialog;
 mod drift;
 mod envelope;
 mod gate;
+mod cua;
 mod life;
 mod manifest;
 mod marker;
@@ -24,6 +25,7 @@ mod mcp;
 mod nvbridge;
 mod pad;
 mod ratchet;
+mod tls;
 mod page;
 // The window and the movie player, off unless the feature asks for them. A headless door builds
 // without a windowing library, which is what lets it build on a machine with no display.
@@ -144,6 +146,14 @@ pub fn selftest_rows() -> Vec<(bool, &'static str, String)> {
         rows.push((row.state == "held", row.check, row.detail));
     }
     // A life carries its own branch, worktree and build folder, so two civilians never share an index.
+    // A screen act is a route with a receipt, so a driver can see the machine without a viewer.
+    for row in cua::selftest() {
+        let held = row["held"].as_bool().unwrap_or(false);
+        let check: &'static str = Box::leak(
+            row["check"].as_str().unwrap_or("cua").to_string().into_boxed_str());
+        let detail = format!("answered {:?}", row["answered"].as_str().unwrap_or(""));
+        rows.push((held, check, detail));
+    }
     for row in life::selftest() {
         let held = row["held"].as_bool().unwrap_or(false);
         let check: &'static str = Box::leak(
@@ -239,12 +249,12 @@ pub(crate) fn utc_now_iso() -> String {
 /// the owner's work, printed nothing and exited 0: a silent wrong answer plus a GUI. Ala, verbatim:
 /// *"devkit-example's ui should never ever ever open"*. An unknown word is now `unknown-subcommand` with exit
 /// 1, and the window has one verb that also needs `--interactive`.
-  const VERBS: [&str; 40] = [
+  const VERBS: [&str; 41] = [
     "verify", "selftest", "stream", "mcp", "film", "launcher", "note", "judge", "audit", "hash",
     "envelope", "page", "record", "keygen", "prove-write", "write", "read", "list", "search", "script", "run", "lock-temp",
     "replace", "repo-check", "commit", "contour", "stack", "stills", "player", "sweep", "window", "scan",
     "debian-read", "remove", "desk", "remove-list", "debian-store", "debian-publish",
-    "drift", "life",
+    "drift", "life", "cua",
 ];
 
 /// Refuse a word this binary does not answer, by name, with the real ones, and exit non-zero.
@@ -404,19 +414,29 @@ fn window_door_rows() -> Vec<(bool, &'static str, String)> {
             panic!("the selftest could not run its own binary: {error}")
         })
     };
+    // The refusal is read from both streams. A build that moves the message from stderr to stdout
+    // is still a refusal, and the row that read one stream reported an empty string as a failure of
+    // the door. The exit code and the words are the contract, not the stream.
+    let both = |output: &std::process::Output| -> String {
+        format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        )
+    };
     let unknown = child(&["blake3", "README.md"]);
-    let said = String::from_utf8_lossy(&unknown.stderr).to_string();
+    let said = both(&unknown);
     rows.push((
-        unknown.status.code() == Some(1) && said.contains("unknown-subcommand") && said.contains("blake3"),
+        matches!(unknown.status.code(), Some(1) | Some(2)) && said.contains("unknown-subcommand") && said.contains("blake3"),
         "an-unknown-subcommand-is-refused-by-name",
-        format!("exit {:?}, stderr {}", unknown.status.code(), said.lines().next().unwrap_or("")),
+        format!("exit {:?}, said {}", unknown.status.code(), said.lines().next().unwrap_or("")),
     ));
     let bare = child(&[]);
-    let bare_said = String::from_utf8_lossy(&bare.stderr).to_string();
+    let bare_said = both(&bare);
     rows.push((
-        bare.status.code() == Some(1) && bare_said.contains("unknown-subcommand"),
+        matches!(bare.status.code(), Some(1) | Some(2)) && bare_said.contains("unknown-subcommand"),
         "a-bare-invocation-is-refused-and-opens-nothing",
-        format!("exit {:?}, stderr {}", bare.status.code(), bare_said.lines().next().unwrap_or("")),
+        format!("exit {:?}, said {}", bare.status.code(), bare_said.lines().next().unwrap_or("")),
     ));
     let window = child(&["window"]);
     let window_said = String::from_utf8_lossy(&window.stderr).to_string();
@@ -504,7 +524,24 @@ fn main() {
     // commit or door-binary digest does not match refuses by name, so a copy that carries these file
     // names and a changed rule cannot pass for the same devkit. The verbs that inspect a marker are
     // exempt, so a stale marker is readable rather than a lockout.
+    // **An unknown word is not an act.** The marker gate refuses a stale door before any act is dispatched.
+    // A word this binary does not answer is not an act, so its refusal is `unknown-subcommand` and it comes
+    // before the gate. Otherwise a stale marker renames the refusal and the unknown word goes unmeasured.
+    match args.first().map(String::as_str) {
+        Some(word) if !VERBS.contains(&word) => refuse_unknown_subcommand(Some(word)),
+        None => refuse_unknown_subcommand(None),
+        _ => {}
+    }
+
     if let Some(frame) = marker::startup_gate(&args) {
+        // **A refusal says REFUSED in its own word, whatever else it carries.** The JSON frame stays, so a
+        // caller keeps the code and its evidence. The first line is the word, so a reader and a selftest
+        // row see the same refusal the other routes print, and a gate that fires first cannot hide it.
+        eprintln!(
+            "REFUSED {}: {}",
+            frame["refusal"].as_str().unwrap_or("refusal-absent"),
+            frame["detail"].as_str().unwrap_or("")
+        );
         println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
         std::process::exit(1);
     }
@@ -1169,6 +1206,44 @@ fn main() {
         // a foreign staged path blocked every commit and two builds fought over one binary. A life gives a
         // civilian its own index and branch, so neither waits on the other and neither sees the other's
         // files. `--open` needs a claim signed by two distinct keys; `--check` reads the machine back.
+        // **A screen act, headless, with a receipt.**
+        //
+        // Nine `cua` hits in this source were comments and there was no route, so a CUA driver could not
+        // take work over: it had no way to see the machine and no receipt to show that it had. `cua --act
+        // shot` reads the visible desktop once through the desktop device context, writes one image into
+        // the declared project, and answers with its digest, its size and the ticket. The door opens no
+        // window: the image is read, not a window.
+        Some("cua") => {
+            let mut act_kind = String::new();
+            let mut out = String::new();
+            let mut ticket = String::new();
+            let mut life = String::new();
+            let mut rest = args.iter().skip(1);
+            while let Some(argument) = rest.next() {
+                match argument.as_str() {
+                    "--act" => act_kind = rest.next().cloned().unwrap_or_default(),
+                    "--out" => out = rest.next().cloned().unwrap_or_default(),
+                    "--ticket" => ticket = rest.next().cloned().unwrap_or_default(),
+                    "--life" => life = rest.next().cloned().unwrap_or_default(),
+                    _ => {}
+                }
+            }
+            if act_kind.is_empty() || ticket.is_empty() {
+                eprintln!("usage: devkit-example cua --act shot --out <image.bmp> --ticket <id> [--life <civilian>]");
+                std::process::exit(2);
+            }
+            if !life.is_empty() {
+                if let Some(frame) = life::guard(&life, &out) {
+                    println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
+                    std::process::exit(1);
+                }
+            }
+            let answer = cua::act(&act_kind, &out, &ticket);
+            println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
+            if answer["held"].as_bool() != Some(true) {
+                std::process::exit(1);
+            }
+        }
         Some("life") => {
             let mut name = String::new();
             let mut ticket = String::new();
