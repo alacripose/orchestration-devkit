@@ -525,6 +525,14 @@ fn main() {
     // names and a changed rule cannot pass for the same devkit. The verbs that inspect a marker are
     // exempt, so a stale marker is readable rather than a lockout.
     if let Some(frame) = marker::startup_gate(&args) {
+        // **A refusal says REFUSED in its own word, whatever else it carries.** The JSON frame stays, so a
+        // caller keeps the code and its evidence. The first line is the word, so a reader and a selftest
+        // row see the same refusal the other routes print, and a gate that fires first cannot hide it.
+        eprintln!(
+            "REFUSED {}: {}",
+            frame["refusal"].as_str().unwrap_or("refusal-absent"),
+            frame["detail"].as_str().unwrap_or("")
+        );
         println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
         std::process::exit(1);
     }
