@@ -23,7 +23,7 @@
     { "kind": "star", "name_any": ["star", "starmap", "stars"] },
     { "kind": "audit-probe", "match": "all", "name_any": ["probe", "audit", "gate", "check"], "ext": ["rs", "py", "mjs", "js", "sh", "ps1"] },
     { "kind": "witness", "name_any": ["witness", "attest", "receipt"] },
-    { "kind": "evidence", "name_any": ["evidence", "runlog", "authority"] },
+    { "kind": "evidence", "match": "any", "name_any": ["evidence", "runlog", "authority"], "path_any": ["logs/authority/", "logs/records/", "logs/evidence/"] },
     { "kind": "register", "name_any": ["register", "ledger", "roster", "agents", "index", "census", "manifest"] },
     { "kind": "schema", "name_any": ["schema"] },
     { "kind": "record-bundle", "ext": ["jsonl", "ndjson"] },
