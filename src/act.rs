@@ -178,11 +178,28 @@ fn declared() -> Result<&'static Vec<Declared>, String> {
     DECLARED.get_or_init(load_declared).as_ref().map_err(Clone::clone)
 }
 
+/// The tree the door runs in, as a declared project in its own right, named for its own directory.
+///
+/// A clone has none of the office's declared roots on its disk, so without this row a clone owner could
+/// not key a pair, emit a marker or read a file of the tree they just cloned. The office trunk declares
+/// the same root under `systems_orchestration_manager`, and the duplicate is dropped rather than added.
+fn office_row() -> Declared {
+    let root = PathBuf::from(office());
+    let name = root
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| "office".to_string());
+    Declared {
+        name,
+        root: normalise(&root),
+    }
+}
+
 fn load_declared() -> Result<Vec<Declared>, String> {
     let file = scope_file();
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(vec![office_row()]),
         Err(error) => return Err(format!("scope-file-invalid: {SCOPE_FILE} could not be read ({error})")),
     };
     let value: Value = serde_json::from_str(&text)
@@ -200,6 +217,10 @@ fn load_declared() -> Result<Vec<Declared>, String> {
             name: name.clone(),
             root: normalise(Path::new(root)),
         });
+    }
+    let own = office_row();
+    if !rows.iter().any(|row| same_path(&row.root, &own.root)) {
+        rows.push(own);
     }
     Ok(rows)
 }
