@@ -1,0 +1,28 @@
+name: build and selftest
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install gpui's system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev libxkbcommon-dev \
+            libwayland-dev libvulkan-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: build
+        run: cargo build --release
+
+      - name: selftest -- every refusal must fire
+        run: cargo run --release -- selftest

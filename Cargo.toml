@@ -1,0 +1,89 @@
+[package]
+name = "devkit-example"
+version = "0.1.0"
+edition = "2021"
+description = "A signed, attested call with a gpui surface: the family devkit convention in one repository."
+license = "MIT"
+
+[dependencies]
+devkit-nvbridge = { path = "nvbridge" }
+gpui = "0.2.2"
+image = "0.25.1"
+smallvec = "1"
+swf-cell-runtime = { path = "../projects/swf-cell-runtime" }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+blake3 = "1"
+
+[profile.dev]
+opt-level = 1
+
+# **Off by default, and it must stay off until gpui's click simulation stops crashing.**
+#
+# Enabling this builds `src/player_click_tests.rs` and requests `gpui/test-support`. That harness's `simulate_click` kills the
+# process with `STATUS_ACCESS_VIOLATION` on the first click, which takes the whole test binary down with it — so it is a
+# feature a person turns on deliberately to re-test the crash, not something a normal `cargo test` can carry.
+#
+#     cargo test --release --bin swf-player --features gpui-test-harness
+[features]
+gpui-test-harness = ["gpui/test-support"]
+
+[[bin]]
+name = "mcp-surface-probe"
+path = "../probes/mcp_surface.rs"
+
+# **The write door, called four times as an agent would call it.** The kit's own `write` is a CLI; this probe is
+# the record that the refusal holds on the surface every agent actually reaches.
+[[bin]]
+name = "mcp-write-door-probe"
+path = "../probes/mcp_write_door.rs"
+
+# **The AGENTS.md digest gate, called three times as an agent would call it.** A ticket with no digest, a ticket with
+# a digest of other bytes, and a ticket carrying the digest the door computes for itself. This is the record that the
+# register is checked on the door rather than promised in prose.
+[[bin]]
+name = "mcp-agents-gate-probe"
+path = "../probes/mcp_agents_gate.rs"
+
+[[bin]]
+name = "mcp-project-write"
+path = "../probes/mcp_project_write.rs"
+
+# **The flash player, as its own executable.**
+#
+# The owner named the requirement on 2026-12-04: a family project carries a one-click entry point, and for this work that
+# entry point is the player, not a wrapper around the devkit. `devkit-example player <file>` still works for an operator;
+# this binary is what a person double-clicks or drags a movie onto.
+[[bin]]
+name = "swf-player"
+path = "src/bin/swf_player.rs"
+
+# **gpui's own test harness, so a button can actually be clicked in a test.**
+#
+# `gpui::TestAppContext` is gated on the `test-support` feature (`gpui-0.2.2/src/app.rs:30-31`), and it carries
+# `simulate_click`, which dispatches a real `MouseDown`/`MouseUp` through the same dispatch path a hardware click takes.
+# Without the feature the harness does not exist.
+#
+# **It has to be enabled on the MAIN dependency, not a `[dev-dependencies]` entry.** Cargo unifies features per crate, and a
+# second `gpui` entry in `[dev-dependencies]` does not turn the feature on for the `swf-player` bin's own test build — the
+# first attempt at this failed with `no method named simulate_click` for exactly that reason. So the feature is requested
+# here and cargo turns it on for test builds; the shipped player links the same code either way, because `test-support` only
+# adds the harness module.
+#
+# Why it was worth trying: six bar buttons and a context menu were written and shipped with none of them clicked, and the
+# owner named it. Driving them from outside failed for four separate reasons, all recorded in
+# `evidence/buttons-cannot-be-verified-here.md`.
+#
+# **It is DISABLED, because the harness itself crashes.** With `test-support` on, `simulate_click` terminates the process
+# with `STATUS_ACCESS_VIOLATION` (0xc0000005) on the very first click, reduced to one click on one window. That kills the
+# whole test binary, including the five tests that pass, so it cannot stay on. The exact failure is in
+# `evidence/buttons-refused-simulate-click-crashes.md`, the test that needs it is `#[ignore]`d and kept in
+# `src/player_click_tests.rs`, and whoever fixes the harness finds the test already written.
+# [dev-dependencies]
+# gpui = { version = "0.2.2", features = ["test-support"] }
+
+# xattr 0.2.3 calls libc::ENOATTR, which linux does not have. This patch uses ENODATA on linux/android.
+[patch.crates-io]
+xattr = { path = "xattr-patch" }
