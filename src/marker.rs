@@ -14,15 +14,29 @@
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-pub const DEFAULT_MARKER: &str =
-    "F:/Documents/systems_orchestration_manager/orchestration-devkit/devkit-marker.json";
+/// The office marker: the tree's own file, else the office's nested copy.
+///
+/// A clone keeps `devkit-marker.json` at its root; the office keeps it under `orchestration-devkit/`.
+/// The nested file wins where both exist, so the office resolves exactly the file it always did.
+pub fn default_marker() -> PathBuf {
+    let office = Path::new(crate::act::office());
+    let nested = office.join("orchestration-devkit").join("devkit-marker.json");
+    if nested.is_file() {
+        return nested;
+    }
+    let own = office.join("devkit-marker.json");
+    if own.is_file() {
+        return own;
+    }
+    own
+}
 
 const META: [&str; 8] = ["selftest", "verify", "hash", "envelope", "keygen", "marker", "window", "drift"];
 
 pub fn marker_path() -> PathBuf {
     match std::env::var("DEVKIT_MARKER") {
         Ok(path) if !path.trim().is_empty() => PathBuf::from(path),
-        _ => PathBuf::from(DEFAULT_MARKER),
+        _ => default_marker(),
     }
 }
 
