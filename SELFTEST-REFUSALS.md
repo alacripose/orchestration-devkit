@@ -72,3 +72,25 @@ A life opened with `life --open` holds a sparse set of paths. That set is smalle
 | `ratchet-window` | a life builds its window from its own ticket | registered, an office window names roots a life lacks |
 
 Three verdicts cover them: restore, repin, register. Wren adds the restore paths to the door's sparse list. The two repins follow the resolver rule the clone rows already use.
+
+## The carrier refusal
+
+The commit route now names two identities, the writer and the carrier. The door refuses a carrier that has no row naming the writer, and the commit records nothing.
+
+| refusal | when | verdict |
+|---|---|---|
+| `carrier-without-author-row` | the caller names a carrier and `--author-row` is absent, unreadable, or does not name the writer | registered, the commit refuses and records nothing |
+
+The door's own selftest holds the refusal twice:
+
+```
+held      a-carrier-without-the-authors-row-is-refused answered "carrier-without-author-row"
+held      a-carrier-whose-row-does-not-name-the-writer-is-refused answered "carrier-without-author-row"
+```
+
+The proof commit `0ac204b` carries Nell's own row text. Its two identity lines read:
+
+```
+Author: Nell <nell@family>
+Commit: Orla <orla@family>
+```
