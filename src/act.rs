@@ -39,7 +39,78 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 /// The office root, which is the boundary an act may not leave.
-pub const OFFICE: &str = "F:/Documents/systems_orchestration_manager";
+///
+/// It comes from the tree the door runs in, resolved once, and every route reads this one function.
+/// A value baked in at build time resolved every act under the machine that compiled the binary, so a
+/// person who cloned this repository could not key a pair, emit a marker or read a file of their own
+/// tree: the door answered for `F:/Documents/systems_orchestration_manager` on a machine with no `F:`.
+/// First hit wins:
+///
+///   1. `DEVKIT_ROOT`, when the caller declares one;
+///   2. a `devkit-root.txt` in an ancestor of the binary, holding one path;
+///   3. the nearest ancestor holding `orchestration-devkit/scope/projects.json`, which is the office;
+///   4. the nearest ancestor holding `scope/projects.json`, which is a standalone clone;
+///   5. the working directory.
+pub fn office() -> &'static str {
+    static ROOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| {
+        if let Some(declared) = std::env::var_os("DEVKIT_ROOT") {
+            let text = tidy(Path::new(&declared));
+            if !text.is_empty() {
+                return text;
+            }
+        }
+        let here = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.to_path_buf()))
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+        for ancestor in here.ancestors() {
+            if let Ok(text) = std::fs::read_to_string(ancestor.join("devkit-root.txt")) {
+                if let Some(line) = text.lines().map(str::trim).find(|line| !line.is_empty()) {
+                    let declared = tidy(Path::new(line));
+                    if !declared.is_empty() {
+                        return declared;
+                    }
+                }
+            }
+        }
+        for ancestor in here.ancestors() {
+            if ancestor
+                .join("orchestration-devkit")
+                .join("scope")
+                .join("projects.json")
+                .is_file()
+            {
+                return tidy(ancestor);
+            }
+        }
+        for ancestor in here.ancestors() {
+            if ancestor.join("scope").join("projects.json").is_file() {
+                return tidy(ancestor);
+            }
+        }
+        tidy(&std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+    })
+}
+
+/// A path as a person writes it: forward slashes, no trailing slash.
+fn tidy(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    text.trim_end_matches('/').to_string()
+}
+
+/// The declared scope. The office keeps it under `orchestration-devkit/`; a clone keeps it at its root.
+pub fn scope_file() -> PathBuf {
+    let trunk = PathBuf::from(office()).join(SCOPE_FILE);
+    if trunk.is_file() {
+        return trunk;
+    }
+    let own = PathBuf::from(office()).join("scope").join("projects.json");
+    if own.is_file() {
+        return own;
+    }
+    trunk
+}
 
 /// The declared scope, inside the office. A project root that is not in this file cannot be reached by any
 /// ticket, and a ticket that names a project the file does not hold is refused by name.
@@ -108,7 +179,7 @@ fn declared() -> Result<&'static Vec<Declared>, String> {
 }
 
 fn load_declared() -> Result<Vec<Declared>, String> {
-    let file = PathBuf::from(OFFICE).join(SCOPE_FILE);
+    let file = scope_file();
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -142,9 +213,9 @@ pub(crate) fn is_scope_file(path: &str) -> bool {
     let target = resolved_target(&normalise(&if Path::new(path).is_absolute() {
         PathBuf::from(path)
     } else {
-        PathBuf::from(OFFICE).join(path)
+        PathBuf::from(office()).join(path)
     }));
-    target == canonical(&PathBuf::from(OFFICE).join(SCOPE_FILE))
+    target == canonical(&scope_file())
 }
 
 /// The project a ticket reaches, written `T-...@project`.
@@ -160,11 +231,11 @@ fn project_from_ticket(ticket: &str) -> Option<String> {
 /// whether or not the path is inside the office. A declared root is then admitted only for a ticket naming
 /// that project. Everything else stays `scope-out`, which is the name the owner gave this.
 pub fn inside(path: &str, ticket: &str) -> Result<PathBuf, String> {
-    let office = canonical(&PathBuf::from(OFFICE));
+    let office = canonical(Path::new(office()));
     let joined = if Path::new(path).is_absolute() {
         PathBuf::from(path)
     } else {
-        PathBuf::from(OFFICE).join(path)
+        office.join(path)
     };
     let normalised = resolved_target(&normalise(&joined));
     // A temp folder is not a workspace. The guard sits here, inside the one function every act
@@ -292,7 +363,7 @@ fn target_for(path: &str) -> PathBuf {
     let joined = if Path::new(path).is_absolute() {
         PathBuf::from(path)
     } else {
-        PathBuf::from(OFFICE).join(path)
+        PathBuf::from(office()).join(path)
     };
     resolved_target(&normalise(&joined))
 }
@@ -303,7 +374,7 @@ fn target_for(path: &str) -> PathBuf {
 /// office can rule an office write. When that root carries no register the office register rules, which is the
 /// case for `civilians` and for every project tree on this disk.
 pub(crate) fn governing_agents(target: &Path) -> Option<PathBuf> {
-    let office = PathBuf::from(OFFICE);
+    let office = PathBuf::from(office());
     let mut stop = office.clone();
     if !under(target, &office) {
         if let Ok(rows) = declared() {
@@ -329,10 +400,15 @@ pub(crate) fn governing_agents(target: &Path) -> Option<PathBuf> {
     }
     let office_register = office.join("AGENTS.md");
     if office_register.is_file() {
-        Some(office_register)
-    } else {
-        None
+        return Some(office_register);
     }
+    // A tree with no philosophy file of its own declares its own root. A clone is a whole office, so
+    // the door that runs in it is the register, and the root path is what governed the act. A target
+    // outside that root still has no register, which keeps the refusal for a stray path.
+    if under(target, &office) {
+        return Some(office);
+    }
+    None
 }
 
 /// The governing register and the digest of the bytes this door read from it just now.
@@ -340,6 +416,10 @@ fn agents_register(target: &Path) -> Result<(PathBuf, String), String> {
     let Some(governing) = governing_agents(target) else {
         return Err(format!("agents-file-absent: no AGENTS.md governs {}", target.display()));
     };
+    if governing.is_dir() {
+        let declared = format!("devkit-root:{}", tidy(&governing));
+        return Ok((governing, digest_of(declared.as_bytes())));
+    }
     let bytes = std::fs::read(&governing)
         .map_err(|error| format!("agents-unreadable: {}: {error}", governing.display()))?;
     Ok((governing, digest_of(&bytes)))
@@ -1379,7 +1459,7 @@ pub fn run_with_timeout(program: &str, args: &[String], ticket: &str, timeout_ms
     // under the office and the Blender child wrote its facts nowhere. The root of the program is the
     // directory its own toolchain, scripts and reports are written against.
     let working_dir = crate::suite::project_root_of(std::path::Path::new(&resolved_program))
-        .unwrap_or_else(|| std::path::PathBuf::from(OFFICE));
+        .unwrap_or_else(|| std::path::PathBuf::from(office()));
     let mut command = std::process::Command::new(&resolved_program);
     command.args(args).current_dir(&working_dir)
         .env_remove("GIT_DIR").env_remove("GIT_WORK_TREE").env_remove("GIT_INDEX_FILE")
@@ -1388,7 +1468,7 @@ pub fn run_with_timeout(program: &str, args: &[String], ticket: &str, timeout_ms
     if is_compiler {
         // The compiler writes its intermediates to TMP, and the system default is the drive with no room on it.
         // The kit points the compiler at the office instead, so a build does not consume C:.
-        let temporary = format!("{OFFICE}/probes/build/tmp");
+        let temporary = format!("{}/probes/build/tmp", office());
         command.env("TMP", &temporary).env("TEMP", &temporary);
     }
     let started = std::time::Instant::now();
@@ -1551,8 +1631,8 @@ pub fn selftest() -> Vec<CheckRow> {
     // A declared root is refused for a ticket that does not name it, and admitted for one that does. The
     // probe has to be a root outside the office: an ordinary ticket is admitted anywhere inside the office,
     // so a root declared here would be admitted for the wrong reason and prove nothing.
-    let office_root = OFFICE.replace('\\', "/").trim_end_matches('/').to_ascii_lowercase();
-    let declared_rows = std::fs::read_to_string(PathBuf::from(OFFICE).join(SCOPE_FILE)).ok()
+    let office_root = office().replace('\\', "/").trim_end_matches('/').to_ascii_lowercase();
+    let declared_rows = std::fs::read_to_string(scope_file()).ok()
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
         .and_then(|value| value["projects"].as_object().and_then(|projects| {
             projects.iter()

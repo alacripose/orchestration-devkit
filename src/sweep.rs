@@ -66,7 +66,7 @@ struct Classes {
 }
 
 fn office_file(relative: &str) -> PathBuf {
-    PathBuf::from(act::OFFICE).join(relative)
+    PathBuf::from(act::office()).join(relative)
 }
 
 fn strings(value: Option<&Value>) -> Vec<String> {

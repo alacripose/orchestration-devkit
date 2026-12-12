@@ -98,7 +98,7 @@ pub fn window_path(explicit: &str) -> PathBuf {
     if !explicit.is_empty() {
         return Path::new(explicit).to_path_buf();
     }
-    Path::new(crate::act::OFFICE).join(WINDOW_FILE)
+    Path::new(crate::act::office()).join(WINDOW_FILE)
 }
 
 pub fn load(explicit: &str) -> Result<Window, String> {
@@ -145,7 +145,7 @@ pub fn measure(window: &Window, op: &Value) -> Option<Value> {
     // get the same rule.
     let owned;
     let path = if !raw_path.is_empty() && !raw_path.contains(':') {
-        owned = format!("{}/{}", crate::act::OFFICE, raw_path.trim_start_matches('/'));
+        owned = format!("{}/{}", crate::act::office(), raw_path.trim_start_matches('/'));
         owned.as_str()
     } else {
         raw_path
@@ -425,7 +425,7 @@ pub fn window_from_ticket_text(text: &str) -> Result<Window, String> {
 /// The window the door measures a write against: the ticket file, read as written.
 pub fn window_for(ticket: &str) -> Result<Window, Value> {
     let id = ticket_id(ticket);
-    let root = Path::new(crate::act::OFFICE);
+    let root = Path::new(crate::act::office());
     let candidates = [
         root.join("tickets").join(format!("{id}.md")),
         root.join("tickets/archive").join(format!("{id}.md")),
@@ -503,7 +503,7 @@ pub fn selftest() -> Vec<CheckRow> {
         check: "ratchet-window",
         detail: format!("{} roots, {} tools, {} register rows, ticket {}", window.roots.len(), window.tools.len(), window.registers.len(), window.ticket),
     });
-    let cases_path = Path::new(crate::act::OFFICE).join(CASES_FILE);
+    let cases_path = Path::new(crate::act::office()).join(CASES_FILE);
     let Ok(body) = std::fs::read_to_string(&cases_path) else {
         rows.push(CheckRow { state: "refused", check: "ratchet-cases", detail: format!("{} unreadable", cases_path.display()) });
         return rows;
@@ -550,7 +550,7 @@ pub fn selftest() -> Vec<CheckRow> {
     // The window now comes from a ticket file. A real ticket is read and derived; a file wider than
     // that ticket is refused; an unknown ticket has no window at all.
     let sample = "tickets/archive/AGENTGODFILES-OWNER-0378.md";
-    let sample_path = Path::new(crate::act::OFFICE).join(sample);
+    let sample_path = Path::new(crate::act::office()).join(sample);
     match std::fs::read_to_string(&sample_path).map(|text| window_from_ticket_text(&text)) {
         Ok(Ok(derived)) => rows.push(CheckRow {
             state: "held",

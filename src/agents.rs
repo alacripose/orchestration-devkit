@@ -313,9 +313,8 @@ pub fn selftest() -> Vec<CheckRow> {
 
     // The fixture is carried, not composed. When it cannot be found the generator refuses rather than writing a
     // stub, because a stub wearing the real markers is the defect this type exists to prevent.
-    let fixture_path = std::path::Path::new(
-        "F:/Documents/systems_orchestration_manager/AGENTS.md");
-    let fixture = match Fixture::carry(fixture_path) {
+    let fixture_path = std::path::PathBuf::from(crate::act::office()).join("AGENTS.md");
+    let fixture = match Fixture::carry(&fixture_path) {
         Ok(fixture) => fixture,
         Err(refusal) => {
             rows.push(CheckRow {

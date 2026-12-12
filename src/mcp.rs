@@ -1045,7 +1045,7 @@ pub fn call(name: &str, arguments: &Value) -> Value {
         }
         "audit" => {
             let root = arguments.get("orchestrator").and_then(Value::as_str)
-                .unwrap_or("F:/Documents/systems_orchestration_manager");
+                .unwrap_or_else(|| crate::act::office());
             audit(Path::new(root))
         }
         "judge" => {
@@ -1518,9 +1518,9 @@ pub fn selftest() -> Vec<(bool, &'static str, String)> {
     // target that must not appear.
     // The ticket carries the digest of the register that rules the target, read by the door in this same act. The
     // rows below prove the door refuses without it and refuses a digest that is not the file's.
-    let door_target = format!("{}/runlogs/selftest-door-target.txt", crate::act::OFFICE);
+    let door_target = format!("{}/runlogs/selftest-door-target.txt", crate::act::office());
     let door_ticket = crate::act::stamp("T-selftest-door", &door_target);
-    let door_other = format!("{}/runlogs/selftest-door-other.txt", crate::act::OFFICE);
+    let door_other = format!("{}/runlogs/selftest-door-other.txt", crate::act::office());
     let door_body = "the door held\n";
     let door_digest = format!("blake3:{}", blake3::hash(door_body.as_bytes()).to_hex());
     let door_claim = |path: &str| format!("write|{path}|{door_digest}|{door_ticket}");
@@ -1584,7 +1584,7 @@ pub fn selftest() -> Vec<(bool, &'static str, String)> {
 
     // A tree that carries no register of its own inherits the office one, which is the row that keeps `civilians`
     // and the project trees inside one register rather than outside every register.
-    let civilians = format!("{}/civilians", crate::act::OFFICE);
+    let civilians = format!("{}/civilians", crate::act::office());
     let inherited = crate::act::governing_agents(std::path::Path::new(&civilians));
     rows.push((
         inherited.as_ref().map(|file| file.ends_with("AGENTS.md")

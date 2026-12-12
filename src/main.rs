@@ -11,11 +11,11 @@ mod cursor;
 mod debian;
 mod debian_store;
 mod desk;
-mod collab;
 mod dialog;
 mod drift;
 mod envelope;
 mod gate;
+mod life;
 mod manifest;
 mod marker;
 mod mcp;
@@ -54,11 +54,11 @@ fn window_gate(path: &str, content: &str, ticket: &str, capability: &str, explic
     let measured = if std::path::Path::new(path).is_absolute() {
         path.to_string()
     } else {
-        format!("{}/{}", act::OFFICE, path.trim_start_matches('/'))
+        format!("{}/{}", act::office(), path.trim_start_matches('/'))
     };
     let id = ratchet::ticket_id(ticket);
-    let ticket_path = format!("{}/tickets/{id}.md", act::OFFICE);
-    let archive_path = format!("{}/tickets/archive/{id}.md", act::OFFICE);
+    let ticket_path = format!("{}/tickets/{id}.md", act::office());
+    let archive_path = format!("{}/tickets/archive/{id}.md", act::office());
     let window = if measured == ticket_path && !std::path::Path::new(&ticket_path).exists() {
         ratchet::window_from_ticket_text(content).map_err(|detail| serde_json::json!({
             "held": false, "stage": "ratchet", "refusal": "ticket-window-absent",
@@ -138,12 +138,18 @@ pub fn selftest_rows() -> Vec<(bool, &'static str, String)> {
     }
     // The list-shaped removal and the typed store act, added on delegated instruction: one envelope
     // over a named list, and a store write that is a document change rather than a shell.
-    // The two routes this door gained on 2026-12-12: the question to a civilian and the drift marker.
-    for row in collab::selftest() {
-        rows.push((row.state == "held", row.check, row.detail));
-    }
+    // The drift marker, the route this door gained on 2026-12-12. The collab route was removed the same
+    // day on the owner's instruction: it signed with a copy of the bridge key instead of the family PWA.
     for row in drift::selftest() {
         rows.push((row.state == "held", row.check, row.detail));
+    }
+    // A life carries its own branch, worktree and build folder, so two civilians never share an index.
+    for row in life::selftest() {
+        let held = row["held"].as_bool().unwrap_or(false);
+        let check: &'static str = Box::leak(
+            row["check"].as_str().unwrap_or("life").to_string().into_boxed_str());
+        let detail = format!("answered {:?}", row["answered"].as_str().unwrap_or(""));
+        rows.push((held, check, detail));
     }
     for row in act::remove_list_selftest() {
         rows.push((row.state == "held", row.check, row.detail));
@@ -238,7 +244,7 @@ pub(crate) fn utc_now_iso() -> String {
     "envelope", "page", "record", "keygen", "prove-write", "write", "read", "list", "search", "script", "run", "lock-temp",
     "replace", "repo-check", "commit", "contour", "stack", "stills", "player", "sweep", "window", "scan",
     "debian-read", "remove", "desk", "remove-list", "debian-store", "debian-publish",
-    "collab", "drift",
+    "drift", "life",
 ];
 
 /// Refuse a word this binary does not answer, by name, with the real ones, and exit non-zero.
@@ -659,7 +665,7 @@ fn main() {
         }
         Some("audit") => {            // The feature-by-feature comparison, runnable without an MCP client so a reader can see it first.
             let root = args.get(1).cloned()
-                .unwrap_or_else(|| "F:/Documents/systems_orchestration_manager".into());
+                .unwrap_or_else(|| act::office().into());
             let answer = mcp::call("audit", &serde_json::json!({ "orchestrator": root }));
             println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
         }
@@ -940,7 +946,7 @@ fn main() {
             let resolved = if std::path::Path::new(&path).is_absolute() {
                 std::path::PathBuf::from(&path)
             } else {
-                std::path::PathBuf::from(act::OFFICE).join(&path)
+                std::path::PathBuf::from(act::office()).join(&path)
             };
             if resolved.exists() {
                 eprintln!("REFUSED key-file-exists: {path}");
@@ -965,6 +971,7 @@ fn main() {
             let mut key_b_path = String::new();
             let mut window_path = String::new();
             let mut capability = String::new();
+            let mut life = String::new();
             // **`utf8` (the default) or `base64`.** A frame is evidence too, so the door carries bytes rather than
             // refusing them and leaving a byte copy outside the door as the only way in.
             let mut encoding = String::new();
@@ -1008,8 +1015,14 @@ fn main() {
             let measured = if std::path::Path::new(&path).is_absolute() {
                 path.clone()
             } else {
-                format!("{}/{}", act::OFFICE, path)
+                format!("{}/{}", act::office(), path)
             };
+            if !life.is_empty() {
+                if let Some(frame) = life::guard(&life, &path) {
+                    println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
+                    std::process::exit(1);
+                }
+            }
             if let Err(frame) = window_gate(&path, gate_text, &ticket, &capability, &window_path, "prove-write") {
                 println!("{}", serde_json::to_string_pretty(&serde_json::json!({
                     "held": false, "stage": "ratchet", "path": measured,
@@ -1071,6 +1084,7 @@ fn main() {
             let mut ticket = String::new();
             let mut proof = String::new();
             let mut encoding = String::new();
+            let mut life = String::new();
             let mut rest = args.iter().skip(1);
             while let Some(argument) = rest.next() {
                 match argument.as_str() {
@@ -1079,7 +1093,14 @@ fn main() {
                     // The dual-signed envelope over these exact bytes. Without it the door refuses.
                     "--proof" => proof = rest.next().cloned().unwrap_or_default(),
                     "--encoding" => encoding = rest.next().cloned().unwrap_or_default(),
+                    "--life" => life = rest.next().cloned().unwrap_or_default(),
                     _ => {}
+                }
+            }
+            if !life.is_empty() {
+                if let Some(frame) = life::guard(&life, &path) {
+                    println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
+                    std::process::exit(1);
                 }
             }
             if path.is_empty() || ticket.is_empty() {
@@ -1142,6 +1163,50 @@ fn main() {
         }
         // **A family commit, carried by the door.** `run` refuses `git add` and `git commit`, which is right for
         // a caller; this route is the authorised one, and it needs the two keys over the exact message.
+        // **A life: one branch, one worktree, one ticket and one build folder per civilian.**
+        //
+        // The fault under tonight's collisions: every session worked by hand in one tree and one index, so
+        // a foreign staged path blocked every commit and two builds fought over one binary. A life gives a
+        // civilian its own index and branch, so neither waits on the other and neither sees the other's
+        // files. `--open` needs a claim signed by two distinct keys; `--check` reads the machine back.
+        Some("life") => {
+            let mut name = String::new();
+            let mut ticket = String::new();
+            let mut proof = String::new();
+            let mut open = false;
+            let mut check = false;
+            let mut list = false;
+            let mut rest = args.iter().skip(1);
+            while let Some(argument) = rest.next() {
+                match argument.as_str() {
+                    "--name" => name = rest.next().cloned().unwrap_or_default(),
+                    "--ticket" => ticket = rest.next().cloned().unwrap_or_default(),
+                    "--proof" => proof = rest.next().cloned().unwrap_or_default(),
+                    "--open" => open = true,
+                    "--check" => check = true,
+                    "--list" => list = true,
+                    _ => {}
+                }
+            }
+            if list {
+                let answer = life::list();
+                println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
+                return;
+            }
+            if name.is_empty() {
+                eprintln!("usage: devkit-example life --open --name <civilian> --ticket <id> --proof <envelope> | --check --name <civilian> | --list");
+                std::process::exit(2);
+            }
+            let answer = if open || !check {
+                life::open(&name, &ticket, &proof)
+            } else {
+                life::check(&name)
+            };
+            println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
+            if answer["held"].as_bool() != Some(true) {
+                std::process::exit(1);
+            }
+        }
         Some("commit") => {
             let mut path = String::new();
             let mut ticket = String::new();
@@ -1151,6 +1216,7 @@ fn main() {
             let mut name = String::from("Buffy");
             let mut email = String::from("buffy@family");
             let mut stage: Vec<String> = Vec::new();
+            let mut life = String::new();
             let mut rest = args.iter().skip(1);
             while let Some(argument) = rest.next() {
                 match argument.as_str() {
@@ -1162,6 +1228,7 @@ fn main() {
                     "--stage" => stage.push(rest.next().cloned().unwrap_or_default()),
                     "--name" => name = rest.next().cloned().unwrap_or_default(),
                     "--email" => email = rest.next().cloned().unwrap_or_default(),
+                    "--life" => life = rest.next().cloned().unwrap_or_default(),
                     _ => {}
                 }
             }
@@ -1170,7 +1237,14 @@ fn main() {
                 let frame = act::read(&message_file, &ticket);
                 message = frame["content"].as_str().unwrap_or("").to_string();
             }
-            let answer = gate::commit(&path, &message, &ticket, &proof, &name, &email, &stage);
+            // **A commit inside a life lands on that life's branch and nothing else.** The claim's root is
+            // the life worktree, so a receipt signed for the office is refused rather than reused, and the
+            // life's index is its own, so no other session's staged path can block or join this commit.
+            let answer = if life.is_empty() {
+                gate::commit(&path, &message, &ticket, &proof, &name, &email, &stage)
+            } else {
+                life::commit(&life, &message, &ticket, &proof, &name, &email, &stage)
+            };
             println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
             if answer["held"].as_bool() != Some(true) {
                 std::process::exit(1);
@@ -1180,13 +1254,23 @@ fn main() {
             let mut path = String::new();
             let mut ticket = String::new();
             let mut raw = false;
+            let mut life = String::new();
             let mut rest = args.iter().skip(1);
             while let Some(argument) = rest.next() {
                 match argument.as_str() {
                     "--path" => path = rest.next().cloned().unwrap_or_default(),
                     "--ticket" => ticket = rest.next().cloned().unwrap_or_default(),
                     "--raw" => raw = true,
+                    "--life" => life = rest.next().cloned().unwrap_or_default(),
                     _ => {}
+                }
+            }
+            // **Every act carries its life.** A life act may only name a path inside that life's worktree,
+            // so one civilian cannot read another's branch or the office tree by accident.
+            if !life.is_empty() {
+                if let Some(frame) = life::guard(&life, &path) {
+                    println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
+                    std::process::exit(1);
                 }
             }
             let answer = act::read(&path, &ticket);
@@ -1287,12 +1371,14 @@ fn main() {
             let mut capture = String::new();
             let mut timeout_ms: Option<u64> = None;
             let mut program_args: Vec<String> = Vec::new();
+            let mut life = String::new();
             let mut rest = args.iter().skip(1);
             while let Some(argument) = rest.next() {
                 match argument.as_str() {
                     "--program" => program = rest.next().cloned().unwrap_or_default(),
                     "--ticket" => ticket = rest.next().cloned().unwrap_or_default(),
                     "--capture-to" => capture = rest.next().cloned().unwrap_or_default(),
+                    "--life" => life = rest.next().cloned().unwrap_or_default(),
                     // The door's own clock. A run that exceeds it is recorded as `timed-out` by the door,
                     // so an unfinished search cannot become a caller's claim of absence.
                     "--timeout-ms" => timeout_ms = rest.next().and_then(|value| value.parse().ok()),
@@ -1303,8 +1389,14 @@ fn main() {
                     other => program_args.push(other.to_string()),
                 }
             }
+            if !life.is_empty() {
+                if let Some(frame) = life::guard(&life, &program) {
+                    println!("{}", serde_json::to_string_pretty(&frame).unwrap_or_default());
+                    std::process::exit(1);
+                }
+            }
             if program.is_empty() || ticket.is_empty() {
-                eprintln!("usage: devkit-example run --program <program> --ticket <id> [--capture-to <file>] [-- args...]");
+                eprintln!("usage: devkit-example run --program <program> --ticket <id> [--life <civilian>] [--capture-to <file>] [-- args...]");
                 std::process::exit(2);
             }
             let answer = act::run_with_timeout(&program, &program_args, &ticket, timeout_ms);
@@ -1394,44 +1486,6 @@ fn main() {
                 std::process::exit(2);
             }
             let answer = desk::state(&app, &ticket);
-            println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
-            if answer["held"].as_bool() != Some(true) {
-                std::process::exit(1);
-            }
-        }
-        // **The question to the Basement Chat civilian, as an act of this door.**
-        //
-        // Every earlier collab message was a shell script run on the Debian host, where the bridge key
-        // lived. A script carries no ticket, no receipt and no refusal, and a session that cannot reach
-        // the host has nothing to run. The desktop now holds a copy of the same key, so the send is a
-        // route: it signs in Rust and answers with the collab id, the reply and both digests.
-        Some("collab") => {
-            let mut text = String::new();
-            let mut text_file = String::new();
-            let mut evidence = String::new();
-            let mut key = String::new();
-            let mut ticket = String::new();
-            let mut rest = args.iter().skip(1);
-            while let Some(argument) = rest.next() {
-                match argument.as_str() {
-                    "--text" => text = rest.next().cloned().unwrap_or_default(),
-                    "--text-file" => text_file = rest.next().cloned().unwrap_or_default(),
-                    "--evidence" => evidence = rest.next().cloned().unwrap_or_default(),
-                    "--key" => key = rest.next().cloned().unwrap_or_default(),
-                    "--ticket" => ticket = rest.next().cloned().unwrap_or_default(),
-                    _ => {}
-                }
-            }
-            if !text_file.is_empty() {
-                // A message is a family path, so it is read as an act too.
-                let frame = act::read(&text_file, &ticket);
-                text = frame["content"].as_str().unwrap_or("").to_string();
-            }
-            if text.trim().is_empty() || ticket.is_empty() {
-                eprintln!("usage: devkit-example collab --text <words> --evidence <ticket and path> --ticket <id> [--key <pem>] [--text-file <file>]");
-                std::process::exit(2);
-            }
-            let answer = collab::send(&text, &evidence, &key, &ticket);
             println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
             if answer["held"].as_bool() != Some(true) {
                 std::process::exit(1);
