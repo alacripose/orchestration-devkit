@@ -907,15 +907,19 @@ pub fn remove_selftest() -> Vec<crate::envelope::CheckRow> {
         }
         other => row("refused", "remove-wildcard-refused", format!("answered {:?}", other)),
     });
-    let tree = remove_with_proof("orchestration-devkit/src", "T-SELFTEST@systems_orchestration_manager", "");
+    // A directory every tree has, named by the resolved root rather than the office trunk, so a clone
+    // reports the tree refusal instead of "nothing there".
+    let tree_path = format!("{}/src", office());
+    let tree = remove_with_proof(&tree_path, "T-SELFTEST@systems_orchestration_manager", "");
     rows.push(match tree["refusal"].as_str() {
         Some("remove-tree-refused") => {
             row("held", "remove-tree-refused", "a directory is refused by name".into())
         }
         other => row("refused", "remove-tree-refused", format!("answered {:?}", other)),
     });
-    let scope = remove_with_proof("orchestration-devkit/scope/projects.json",
-                                 "T-SELFTEST@systems_orchestration_manager", "");
+    // The declaration at the path this tree resolves, which is the trunk in the office and the root in a clone.
+    let scope_path = scope_file().display().to_string();
+    let scope = remove_with_proof(&scope_path, "T-SELFTEST@systems_orchestration_manager", "");
     rows.push(match scope["refusal"].as_str() {
         Some("scope-declaration-immutable") => row("held", "remove-scope-immutable",
                                                    "the declared scope is not removable".into()),
@@ -1689,7 +1693,9 @@ pub fn selftest() -> Vec<CheckRow> {
     }
 
     // The declaration cannot be rewritten under an ordinary ticket, so a ticket cannot widen its own reach.
-    let widened = write(SCOPE_FILE, "{}", "T-1");
+    // The declaration this tree carries, resolved rather than assumed, so the refusal is the scope rule
+    // in a clone as well as in the office.
+    let widened = write(&scope_file().display().to_string(), "{}", "T-1");
     rows.push(CheckRow {
         state: if widened["refusal"].as_str() == Some("scope-declaration-immutable") {
             "held" } else { "REFUSED" },
