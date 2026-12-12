@@ -36,16 +36,20 @@ Every refusal that reaches a caller prints `REFUSED <code>: <detail>` in its own
 
 ## Registered refusals on a build runner
 
-The runner is a clean Linux box with no office drive and no Debian store file. Seven rows refuse there and hold on the office machine. This register names them, so the CI gate stays strict about a new refusal.
+One reason covers all seven rows here. A row that names an office drive refuses on a runner with no such drive. A row that names the Debian store file refuses there too.
 
-| row | what it asks for | why the runner refuses it |
-|---|---|---|
-| `a-declared-root-without-its-project-in-the-ticket-is-refused` | a declared project root outside the tree | the runner has no `F:` or `D:` drive to reach one |
-| `a-path-inside-an-argument-is-resolved` | a path into a sibling project | the same |
-| `a-compiler-flag-outside-the-office-is-refused` | a compiler path outside the office | the same |
-| `a-build-artifact-outside-the-office-is-refused` | a build output outside the office | the same |
-| `a-screen-image-outside-the-project-is-refused` | a capture path outside the project | the same |
-| `debian-store-app-refused` | the Debian store file | the runner has no such file |
-| `debian-store-revision-refused` | a store revision | the same |
+Both kinds of row hold on the office machine, so the runner is the cause.
+
+The seven rows are:
+
+- `a-declared-root-without-its-project-in-the-ticket-is-refused`
+- `a-path-inside-an-argument-is-resolved`
+- `a-compiler-flag-outside-the-office-is-refused`
+- `a-build-artifact-outside-the-office-is-refused`
+- `a-screen-image-outside-the-project-is-refused`
+- `debian-store-app-refused`
+- `debian-store-revision-refused`
+
+That is a machine fact, not a tree fact, so it reads as one rule here.
 
 The clone refuses the four rows above and no others. All four carry a registration here.
