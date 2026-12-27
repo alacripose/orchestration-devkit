@@ -1,10 +1,10 @@
-// Buffy's signed read client for the buffy-route door route.
+// Buffy's signed client for the buffy-route door route.
 //
 // Run from Buffy's cloud folder with her private key at route/keys/buffy_route_ed25519:
 //   node buffy-read.mjs tickets/T-BUFFY-0035.md
-//   node buffy-read.mjs tickets/T-BUFFY-0035.md tickets
 //   node buffy-read.mjs --op list --path tickets
 //   node buffy-read.mjs --op search --path tickets --query "route"
+//   node buffy-read.mjs --op write --ticket T-BUFFY-0006 --path lives/buffy/tree/probes/T-BUFFY-0006/note.txt --file note.txt
 //   node buffy-read.mjs --print-key
 //
 // The current way-in address is fetched from the public address file by default:
@@ -135,11 +135,23 @@ if (opts['print-key']) {
   process.exit(0);
 }
 
-const op = String(opts.op || (opts._[1] === 'list' ? 'list' : opts._[1] === 'search' ? 'search' : 'read'));
+const op = String(opts.op || (opts._[1] === 'list' ? 'list' : opts._[1] === 'search' ? 'search' : opts._[1] === 'write' ? 'write' : 'read'));
 const pathArg = opts.path || opts._[0];
-const ticket = opts.ticket || (opts._[1] && !['list', 'search'].includes(opts._[1]) ? opts._[1] : TICKET);
+const readTicket = opts.ticket || (opts._[1] && !['list', 'search', 'write'].includes(opts._[1]) ? opts._[1] : TICKET);
+const ticket = op === 'write' ? (opts.ticket !== undefined ? String(opts.ticket) : '') : readTicket;
 const query = opts.query || '';
-if (op === 'list') {
+let writeBody = null;
+if (op === 'write') {
+  if (!pathArg) { console.error('write needs --path <lane path> and --file <local file> or --content <text>'); process.exit(2); }
+  const hasFile = typeof opts.file === 'string';
+  const hasContent = typeof opts.content === 'string';
+  if (hasFile === hasContent) { console.error('write needs exactly one of --file <local file> or --content <text>'); process.exit(2); }
+  if (hasFile) {
+    writeBody = { content_base64: readFileSync(opts.file).toString('base64') };
+  } else {
+    writeBody = { content: String(opts.content) };
+  }
+} else if (op === 'list') {
   if (!pathArg) { console.error('usage: node buffy-read.mjs <path> [ticket] | --op list --path <dir> | --op search --path <dir> --query <text>'); process.exit(2); }
 } else if (op === 'search') {
   if (!pathArg || !query) { console.error('search needs --path <dir> and --query <text>'); process.exit(2); }
@@ -147,6 +159,7 @@ if (op === 'list') {
   console.error('usage: node buffy-read.mjs <path> [ticket]');
   console.error('       node buffy-read.mjs --op list --path <dir>');
   console.error('       node buffy-read.mjs --op search --path <dir> --query <text>');
+  console.error('       node buffy-read.mjs --op write --ticket <ticket> --path <lane path> --file <local file>');
   process.exit(2);
 }
 
@@ -163,9 +176,10 @@ async function resolveBaseUrl() {
   return String(parsed.url).replace(/\/+$/, '');
 }
 
-const routePath = op === 'list' ? '/door/list' : op === 'search' ? '/door/search' : '/door/read';
+const routePath = op === 'list' ? '/door/list' : op === 'search' ? '/door/search' : op === 'write' ? '/door/write' : '/door/read';
 const bodyObj = { op, path: pathArg, ticket };
 if (op === 'search') bodyObj.query = query;
+if (op === 'write') Object.assign(bodyObj, writeBody);
 const body = JSON.stringify(bodyObj);
 const canonical = 'POST\n' + routePath + '\n\n' + body;
 const signature = sign(null, Buffer.from(canonical, 'utf8'), privateKey).toString('base64');
