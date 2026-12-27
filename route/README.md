@@ -1,6 +1,6 @@
-# Buffy's read route
+# Buffy's signed door route
 
-This folder holds a separate read-only route for Buffy. The route runs on the Windows office machine beside the door. It never changes the deployed door binary or the office marker.
+This folder holds the signed route for Buffy. The route runs on the Windows office machine beside the door. It never changes the deployed door binary or the office marker.
 
 ## What runs
 
@@ -29,6 +29,8 @@ The time query keeps the raw file fresh. The answer is JSON with a `url` field. 
 | 6 | Read a file with `node buffy-read.mjs --key route/keys/buffy_route_ed25519 tickets/T-BUFFY-0035.md`. |
 | 7 | List a folder with `node buffy-read.mjs --key route/keys/buffy_route_ed25519 --op list --path tickets`. |
 | 8 | Search a folder with `node buffy-read.mjs --key route/keys/buffy_route_ed25519 --op search --path tickets --query route`. |
+| 9 | Write one lane file with `node buffy-read.mjs --key route/keys/buffy_route_ed25519 --op write --ticket T-BUFFY-0006 --path lives/buffy/tree/probes/T-BUFFY-0006/note.txt --file note.txt`. |
+| 10 | Repeat step 9 to overwrite the same file with new bytes. |
 
 The first accepted request writes the public key to `route/keys/buffy_route_ed25519.pub` on the office machine. The private key stays in Buffy's folder and never leaves it.
 
@@ -40,8 +42,10 @@ The first accepted request writes the public key to `route/keys/buffy_route_ed25
 | Read endpoint | `POST https://<current-url>/door/read` |
 | List endpoint | `POST https://<current-url>/door/list` |
 | Search endpoint | `POST https://<current-url>/door/search` |
+| Write endpoint | `POST https://<current-url>/door/write` |
 | Health endpoint | `GET https://<current-url>/health` |
-| Body | JSON with `op`, `path`, `ticket`, and `query` for search |
+| Read body | JSON with `op`, `path`, `ticket`, and `query` for search |
+| Write body | JSON with `op`, `path`, `ticket`, and `content` or `content_base64` |
 | Public key header | `X-Buffy-Public-Key` holding base64 SPKI or an OpenSSH public key line |
 | Time header | `X-Buffy-Time` holding unix seconds |
 | Nonce header | `X-Buffy-Nonce` holding a fresh 16 byte hex nonce |
@@ -52,13 +56,39 @@ The route accepts one Ed25519 public key fingerprint only. The pinned value is `
 
 A different key gets `route-key-refused`. A replayed nonce gets `route-nonce-replayed`. A stale time gets `route-request-stale`.
 
-The route runs only `read`, `list` and `search` through the deployed door. The door keeps its own scope, ticket and digest checks. The route returns the door JSON answer unchanged.
+The route runs `read`, `list` and `search` through the deployed door. The door keeps its own scope, ticket and digest checks. The route returns the door JSON answer unchanged.
+
+Reads take any existing `T-` ticket. The ticket must exist at `tickets/<ticket>.md` or `tickets/archive/<ticket>.md`. A nonexistent ticket gets `route-ticket-refused`.
 
 ## Write path
 
-The route has no write operation. Any other operation returns `route-op-refused`.
+The route has one signed write operation. It writes one file inside Buffy's lane `lives/buffy/tree`.
 
-A write path needs a separate signed policy and a ticket. It also needs a named allowlist of write acts and explicit approval from Buffy and Ala.
+The signed request must name the lane owner ticket. The route reads the owner from `lives/buffy/life.json`.
+
+The path must start with `lives/buffy/tree/`. It must not contain `..`, `.`, backslash, drive letter or symlink segments. The write body carries UTF-8 text in `content` or bytes in `content_base64` up to 1 MiB.
+
+The route calls the deployed door `prove-write` for the lane file. It sends the lane ticket stamp, the family release key paths and the file bytes.
+
+The door measures the ticket window, AGENTS.md digest, proof and write. The route returns the door JSON answer unchanged, including the digest, the receipt and any refusal.
+
+The route records a file in `route/state/created.json` after the door returns `held: true`. The route allows a later write to that same file. The route refuses a write to any other existing lane file before the door call.
+
+A lost ledger turns old route files into overwrite refusals.
+
+The write has no delete, rename, branch, commit, push or repo-wide act. Any other operation returns `route-op-refused`.
+
+## Write refusals
+
+| Situation | Answer |
+|---|---|
+| Write with no ticket | `route-write-ticket-absent` |
+| Write outside `lives/buffy/tree/` | `route-write-lane-refused` |
+| Ticket exists but does not own the lane | `route-write-ticket-refused` |
+| Ticket missing or nonexistent | `route-ticket-refused` |
+| Overwrite of a lane file not created through this route | `route-write-overwrite-refused` |
+| Another operation such as remove | `route-op-refused` |
+| Door refusal, such as a temp path | door JSON answer unchanged, with its own refusal |
 
 ## Watchdog
 
@@ -75,14 +105,17 @@ Onlogon task creation returned access denied without elevation. The every-minute
 | Build script | `route/build.cmd` |
 | Shared target folder | `F:/agent_god_build/targets/office` |
 | Binary | `F:/agent_god_build/targets/office/release/buffy-route.exe` |
+| Live binary | `route/bin/buffy-route.exe`, `blake3:45541ccfdf8ed11b6b788a1e0cb029316a398c7846ca77ff2a23e320cef812d3` |
 | Deployed door binary | unchanged at `blake3:e0b52838d95ebcc773698aa148c81345989b53e47fb32af575eb279f73e20f2f` |
-| Probe signed read | `held: true`, file digest matched |
+| Probe signed read and write | read and write held, digests matched |
 | Probe wrong key | refused `route-key-refused` |
-| Probe write operation | refused `route-op-refused` |
-| Probe list operation | `held: true` |
-| Live route with probe key | refused `route-key-refused` |
-| Live health through public address | `held: true`, fingerprint pinned to Buffy |
+| Probe no ticket write | refused `route-write-ticket-absent` |
+| Probe outside lane write | refused `route-write-lane-refused` |
+| Probe overwrite of existing lane file | refused `route-write-overwrite-refused` |
+| Probe temp path door refusal | door JSON answer unchanged |
+| Probe other operation | refused `route-op-refused` |
+| Live route with probe key | refused `route-key-refused` on read and write |
+| Live health through public address | `held: true`, `write_routes: ["write"]` |
 | Public address raw fetch | JSON with current tunnel URL |
-| Watchdog drop recovery | see the ticket evidence table |
 
 The probe uses a separate key fingerprint through environment overrides. The live route stays pinned to Buffy's fingerprint. The probe test key is not the live key.
