@@ -6,7 +6,7 @@ This folder holds the signed route for Buffy. The route runs on the Windows offi
 
 - `route/bin/buffy-route.exe` listens on a loopback port and verifies signed requests.
 - `route/bin/cloudflared.exe` publishes that local port through its own quick tunnel.
-- The Windows task `buffy-route-watchdog` runs `route/watch-route.cmd` every minute.
+- The Windows task `buffy-route-watchdog` runs `route/watch-route-hidden.vbs` through `wscript.exe` every minute.
 - The watchdog publishes the current address to `route/address.json` in the public repository `alacripose/orchestration-devkit`.
 
 ## Current address and exact fetch command
@@ -96,6 +96,8 @@ The `buffy-route-watchdog` Windows task runs every minute. It checks the local h
 
 A dropped tunnel gets a fresh quick tunnel. The watchdog writes the new address to `route/state/current.json` and to the public address file.
 
+The task runs `wscript.exe` on `route/watch-route-hidden.vbs`. That wrapper starts `route/watch-route.cmd` with window style 0, so no console window appears on the desktop.
+
 Onlogon task creation returned access denied without elevation. The every-minute task covers a logged-in desktop. State and logs live in `route/state`.
 
 ## Build and checks
@@ -119,3 +121,39 @@ Onlogon task creation returned access denied without elevation. The every-minute
 | Public address raw fetch | JSON with current tunnel URL |
 
 The probe uses a separate key fingerprint through environment overrides. The live route stays pinned to Buffy's fingerprint. The probe test key is not the live key.
+
+## Signed main-merge path
+
+The route now carries one signed merge endpoint. It verifies the same pinned key, canonical string, 300 second window and nonce replay check as the other routes, then pipes the exact request text to the deployed door `main-merge --signed-request -` and returns the door JSON answer unchanged.
+
+| Item | Value |
+|---|---|
+| Endpoint | `POST https://<current-url>/door/main-merge` |
+| Body | JSON with `op` equal to `main-merge`, `branch`, `ticket` and optional `repo` |
+| Canonical string | `METHOD`, path, query and exact body joined by newline characters |
+| Door signature check | Ed25519 over the same canonical string against `route/keys/buffy_route_ed25519.pub` |
+| Time window | 300 seconds |
+| Nonce | Fresh 16 byte hex nonce; one use; route keeps it in memory and the door persists it under `route/state/main-merge-nonces` |
+| Merge rules | Fast-forward local `main` only, ticket file required, no worktree may hold `main`, every worktree must be clean, branch must exist and not be `main` |
+| Result | Door JSON answer and one commons row from the live door binary |
+
+Fetch the client from Buffy's cloud folder:
+
+```text
+curl -fsSL -o buffy-main-merge.mjs "https://raw.githubusercontent.com/alacripose/orchestration-devkit/main/route/buffy-main-merge.mjs?t=$(date +%s)"
+```
+
+Run the self-test first. It sends a safe `main` branch request and requires a named door refusal before any merge request is signed:
+
+```text
+node buffy-main-merge.mjs --self-test --key route/keys/buffy_route_ed25519
+```
+
+Make a signed merge request. The client always performs the same safe self-test before it sends the named branch:
+
+```text
+node buffy-main-merge.mjs --branch <branch> --ticket T-BUFFY-0051 --key route/keys/buffy_route_ed25519
+```
+
+The client reads the current tunnel address from the public `route/address.json` file unless `--url <address>` is given. The private key stays in Buffy's folder and is never sent to the office machine.
+
