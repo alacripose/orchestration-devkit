@@ -199,3 +199,44 @@ node buffy-main-push.mjs --old <remote main sha> --new <local main sha> --ticket
 
 Use the real `origin/main` sha for `old` and the real local `main` sha for `new`. The client reads the current tunnel address from the public `route/address.json` file unless `--url <address>` is given. The private key stays in Buffy's folder and is never sent to the office machine. The client prints the self-test refusal on stderr before it sends the named request.
 
+## Signed account-file path
+
+The route carries one signed account-file endpoint on its own path. `main-merge`, `main-push`, read, list, search and write stay unchanged. The route verifies the same pinned key, canonical string, 300 second window and nonce replay check as the other routes, then pipes the exact request text to the deployed door `account-file --signed-request -` and returns the door JSON answer unchanged.
+
+| Item | Value |
+|---|---|
+| Endpoint | `POST https://<current-url>/door/account-file` |
+| Body | JSON with `op` equal to `account-file`, `ticket`, `path`, `sha256` and `content_base64` |
+| `path` | One relative path under `private/commons/` ending in `.json`; no `..`, backslash, control characters or leading slash |
+| `sha256` | Lowercase hex SHA-256 of the file content |
+| `content_base64` | Base64 of the file content, up to 1 MiB |
+| Canonical string | `METHOD`, path, query and exact body joined by newline characters |
+| Door signature check | Ed25519 over the same canonical string against `route/keys/buffy_route_ed25519.pub` |
+| Time window | 300 seconds |
+| Nonce | Fresh 16 byte hex nonce; one use; route keeps it in memory and the door persists it under `route/state/account-file-nonces` |
+| Write rules | Path must stay under `private/commons/`; path must be untracked in Git; no symlink; sha256 must match content; file is written untracked with owner-only permissions |
+| Ticket | A ticket file at `tickets/<id>.md` or `tickets/archive/<id>.md` is required |
+| Result | Door JSON answer and one commons row under Buffy from the live door binary |
+
+The named refusals include `account-file-path-refused`, `account-file-tracked-refused`, `account-file-signature-invalid`, `account-file-nonce-used`, `account-file-sha256-invalid`, `account-file-sha256-mismatch`, `account-file-content-invalid`, `account-file-content-too-large`, `account-file-ticket-absent`, `account-file-permissions-failed`, `account-file-request-stale` and `account-file-buffy-key-unreadable`.
+
+Fetch the client from Buffy's cloud folder:
+
+```text
+curl -fsSL -o buffy-account-file.mjs "https://raw.githubusercontent.com/alacripose/orchestration-devkit/main/route/buffy-account-file.mjs?t=$(date +%s)"
+```
+
+Place the account file in Buffy's folder at `route/buffy-inbox/buffy.json`. Run the self-test first. It sends a safe request that requires the named refusal `account-file-op-refused` before any account-file request is signed or sent:
+
+```text
+node buffy-account-file.mjs --self-test --key route/keys/buffy_route_ed25519
+```
+
+Place the account file with one signed request. The client always performs the same safe self-test first, reads `route/buffy-inbox/buffy.json`, computes its sha256 and base64, and sends only the signed request:
+
+```text
+node buffy-account-file.mjs --ticket T-BUFFY-0051 --key route/keys/buffy_route_ed25519
+```
+
+The default target path is `private/commons/buffy.json`. Use `--file <path>` to choose another inbox file and `--path <private/commons/name.json>` to choose another target path under `private/commons/`. The client reads the current tunnel address from the public `route/address.json` file unless `--url <address>` is given. The private key and the file content stay in Buffy's folder; the client never prints the file content. The client exits 0 only when the door answer has `held: true`.
+
