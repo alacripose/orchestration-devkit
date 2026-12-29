@@ -157,3 +157,45 @@ node buffy-main-merge.mjs --branch <branch> --ticket T-BUFFY-0051 --key route/ke
 
 The client reads the current tunnel address from the public `route/address.json` file unless `--url <address>` is given. The private key stays in Buffy's folder and is never sent to the office machine.
 
+## Signed main-push path
+
+The route carries one signed push endpoint on its own path. `main-merge` and `push` stay unchanged. The route verifies the same pinned key, canonical string, 300 second window and nonce replay check as the other routes, then pipes the exact request text to the deployed door `main-push --signed-request -` and returns the door JSON answer unchanged.
+
+| Item | Value |
+|---|---|
+| Endpoint | `POST https://<current-url>/door/main-push` |
+| Body | JSON with `op` equal to `main-push`, `ticket`, `old` and `new`, and optional `repo` |
+| `old` | The remote `main` sha the request expects |
+| `new` | The local `main` sha the request expects |
+| Canonical string | `METHOD`, path, query and exact body joined by newline characters |
+| Door signature check | Ed25519 over the same canonical string against `route/keys/buffy_route_ed25519.pub` |
+| Time window | 300 seconds |
+| Nonce | Fresh 16 byte hex nonce; one use; route keeps it in memory and the door persists it under `route/state/main-push-nonces` |
+| Push rules | `old` must be an ancestor of `new`; local `main` must equal `new`; the real remote `main` must equal `old`; one push uses `--force-with-lease=refs/heads/main:<old>` with the same `old`; the remote ref must read back as `new` |
+| Ticket | A ticket file at `tickets/<id>.md` or `tickets/archive/<id>.md` is required |
+| Result | Door JSON answer, one commons row under Buffy from the live door binary, and the remote read-back |
+
+The route only pushes local `main` to `origin/main` for the named repo. It refuses other refs, tags and remotes by construction. A refusal touches nothing.
+
+The named refusals include `main-push-old-invalid`, `main-push-old-mismatch`, `main-push-local-main-mismatch`, `main-push-not-fast-forward`, `main-push-lease-refused`, `main-push-push-failed`, `main-push-readback-failed`, `main-push-signature-invalid`, `main-push-request-stale`, `main-push-nonce-replayed`, `main-push-ticket-absent` and `main-push-buffy-key-unreadable`.
+
+Fetch the client from Buffy's cloud folder:
+
+```text
+curl -fsSL -o buffy-main-push.mjs "https://raw.githubusercontent.com/alacripose/orchestration-devkit/main/route/buffy-main-push.mjs?t=$(date +%s)"
+```
+
+Run the self-test first. It sends a safe request with a non-sha `old` and requires the named refusal `main-push-old-invalid` before any push request is signed or sent:
+
+```text
+node buffy-main-push.mjs --self-test --key route/keys/buffy_route_ed25519
+```
+
+Make a signed push request. The client always performs the same safe self-test first:
+
+```text
+node buffy-main-push.mjs --old <remote main sha> --new <local main sha> --ticket T-BUFFY-0051 --key route/keys/buffy_route_ed25519
+```
+
+Use the real `origin/main` sha for `old` and the real local `main` sha for `new`. The client reads the current tunnel address from the public `route/address.json` file unless `--url <address>` is given. The private key stays in Buffy's folder and is never sent to the office machine. The client prints the self-test refusal on stderr before it sends the named request.
+
