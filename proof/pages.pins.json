@@ -34,9 +34,9 @@
         ]
       },
       "blocks": [
-        { "type": "paragraph", "text": "Deadlock Model Forge builds item models from game data. Every page in this repo comes from the one family page writer. The writer is pinned at one revision and fetched through the door. The pins carry the page text and the Settings themes." },
+        { "type": "paragraph", "text": "Deadlock Model Forge builds item models from game data. Every page in this repo comes from the one family page writer. The door delivers the writer at one revision. The pins carry the page text and the Settings themes." },
         { "type": "heading", "text": "One writer" },
-        { "type": "paragraph", "text": "The Basement Chat PWA and this page share one writer. That writer is the door page verb. It holds the popit app look and the Settings theme palettes. A theme switch sits on every page. The choice is stored in the browser and restored on the next visit." },
+        { "type": "paragraph", "text": "The Basement Chat PWA and this page share one writer. That writer is the door page verb. It holds the popit app look and the Settings theme palettes. A theme switch sits on every page. The browser stores the choice and restores it on the next visit." },
         { "type": "actions", "items": [
           { "label": "Readme", "href": "./readme.html" },
           { "label": "Build", "href": "./build.html" },
@@ -62,7 +62,7 @@
         { "type": "heading", "text": "Theme palettes" },
         { "type": "paragraph", "text": "The Settings document names a theme, a frame, a material and a motion profile. The writer emits those values as page attributes. It emits each palette as CSS colour roles. The switch cycles the named themes in order. Midnight is dark and blue. Paper is warm and light. Dawn is violet and pink." },
         { "type": "heading", "text": "Contour and control sheet" },
-        { "type": "paragraph", "text": "Every surface carries the family contour. The controls come from controls.css. The contour runtime draws each card and button. A page that drops the contour is refused by the writer audit. The audit runs on pages this writer emitted and on pages any other writer emitted." },
+        { "type": "paragraph", "text": "Every surface carries the family contour. The controls come from controls.css. The contour runtime draws each card and button. The writer audit refuses a page that drops the contour. The audit runs on pages this writer emitted and on pages any other writer emitted." },
         { "type": "heading", "text": "Scroll" },
         { "type": "paragraph", "text": "This page is long on purpose. The proof scrolls from the top to the footer. Each section holds real pinned text. Each section stays readable in every theme. The footer sits at the end of the page." },
         { "type": "heading", "text": "More sections" },
@@ -114,7 +114,7 @@
           ["FAQ", "yes", "yes"],
           ["Readme", "yes", "yes"]
         ] },
-        { "type": "paragraph", "text": "A page that drifts from its pins is refused. A page without the contour is refused. A page that carries no Settings themes is a page the proving case does not accept." },
+        { "type": "paragraph", "text": "The writer refuses a page that drifts from its pins. It refuses a page without the contour. The proving case rejects a page without Settings themes." },
         { "type": "actions", "items": [
           { "label": "Landing", "href": "./index.html" },
           { "label": "Readme", "href": "./readme.html" }
@@ -132,7 +132,7 @@
         { "type": "heading", "text": "Where do themes come from" },
         { "type": "paragraph", "text": "The Settings app holds the theme palettes and the frame choices. The writer takes the Settings document as pins. It emits the theme attributes and the theme switch on every page." },
         { "type": "heading", "text": "What about old pages" },
-        { "type": "paragraph", "text": "A project copy is retired. Its repo calls the pinned writer instead. The copy stays in git history and no new page is typed by hand." },
+        { "type": "paragraph", "text": "The family retires a project copy. Its repo calls the pinned writer instead. The copy stays in git history and no person types a new page by hand." },
         { "type": "heading", "text": "How do I switch the theme" },
         { "type": "paragraph", "text": "Press the theme button. The page cycles to the next named theme. The browser stores the choice and restores it on the next visit." },
         { "type": "actions", "items": [
@@ -155,7 +155,7 @@
           "Run the page check and the theme case.",
           "Publish the emitted bytes."
         ] },
-        { "type": "paragraph", "text": "No repo keeps a copy of the renderer. No repo hand-writes a page. Every repo's landing, build, status, FAQ and readme pages come from the same writer." },
+        { "type": "paragraph", "text": "No repo keeps a copy of the renderer. No repo hand-writes a page. Every repo keeps landing, build, status, FAQ and readme pages. Those pages come from the same writer." },
         { "type": "actions", "items": [
           { "label": "Landing", "href": "./index.html" },
           { "label": "FAQ", "href": "./faq.html" }
