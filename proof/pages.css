@@ -1,0 +1,42 @@
+/* Plain family page styles for the proving case. Colours come from the Settings theme
+   variables the page writer emits, so every theme paints the whole document. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--popit-ground, #0c0e11);
+  color: var(--popit-ink, #e8edf2);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.surface { position: relative; }
+main.steps {
+  display: block;
+  max-width: 760px;
+  margin: 0 auto 32px;
+  padding: 24px;
+  background: var(--popit-surface, rgba(255, 255, 255, 0.06));
+  border-radius: 16px;
+}
+header.bar {
+  display: flex;
+  max-width: 760px;
+  margin: 20px auto 8px;
+  padding: 16px 20px;
+  background: var(--popit-surface, rgba(255, 255, 255, 0.06));
+  border-radius: 16px;
+}
+#theme-switch {
+  position: relative;
+  display: block;
+  margin: 12px auto;
+  padding: 8px 14px;
+  color: var(--popit-ink, #e8edf2);
+  background: var(--popit-surface, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--popit-primary, #6ea8ff);
+  border-radius: 12px;
+  cursor: pointer;
+}
+main .scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--popit-accent, #6ea8ff); }
+a { color: var(--popit-accent, #6ea8ff); }
+.foot { max-width: 760px; margin: 0 auto 40px; padding: 16px 20px; }

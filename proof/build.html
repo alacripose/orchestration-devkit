@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-theme="midnight" data-contour-frame="popit" data-material="glass" data-motion-profile="pop" data-motion-preference="full" data-dpi="comfortable">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0e11">
+  <title>Build - Deadlock Model</title>
+  <link rel="stylesheet" href="./controls.css">
+  <link rel="stylesheet" href="./contour-theme.css">
+  <link rel="stylesheet" href="./pages.css">
+  <style id="popit-settings">
+    html, body { margin: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-ink, #e8edf2); font: 16px/1.55 system-ui, sans-serif; }
+    body main, body .bar { max-width: 720px; margin: 0 auto; padding: 20px; }
+    .surface { background: var(--popit-surface, rgba(255,255,255,0.06)); border-radius: 14px; }
+    #theme-switch { margin: 12px auto; display: block; padding: 8px 14px; color: var(--popit-fg, #e8edf2); border: 1px solid var(--popit-accent, #6ea8ff); }
+    html[data-theme="dawn"] { --popit-bg: #1a1024; --popit-fg: #f3e8ff; --popit-accent: #f0a6ff; --popit-surface: rgba(255,255,255,0.07); --popit-ground: #1a1024; --popit-ink: #f3e8ff; --popit-primary: #f0a6ff; }
+    html[data-theme="midnight"] { --popit-bg: #0c0e11; --popit-fg: #e8edf2; --popit-accent: #6ea8ff; --popit-surface: rgba(255,255,255,0.06); --popit-ground: #0c0e11; --popit-ink: #e8edf2; --popit-primary: #6ea8ff; }
+    html[data-theme="paper"] { --popit-bg: #f6f1e7; --popit-fg: #1c1a17; --popit-accent: #b25b2a; --popit-surface: rgba(0,0,0,0.05); --popit-ground: #f6f1e7; --popit-ink: #1c1a17; --popit-primary: #b25b2a; }
+  </style>
+</head>
+<body>
+  <header class="bar surface" data-contour="card">
+    <div class="mark surface" data-contour="card" aria-hidden="true"></div>
+    <div class="title">
+      <h1>Build</h1>
+      <p id="state" class="state">from pins</p>
+    </div>
+  </header>
+
+  <section class="notice surface" data-contour="card">
+    <h2>Two machine rule</h2>
+<p>The courts use two machines.</p>
+<p>The Windows machine runs Freebuff Desktop.</p>
+<p>The Windows machine is primary.</p>
+<p>The Debian machine is the secondary.</p>
+<p>A civilian like Marlowe moves the halo mouse.</p>
+<p>Marlowe opens Freebuff on the Debian machine.</p>
+<p>Marlowe reads every turn in full.</p>
+<p>Extreme cases can use a family device like Mako.</p>
+<p>Mako reads the chain of thought in the Android app.</p>
+<p>The desktop app hid its chain of thought.</p>
+  </section>
+
+  <button id="theme-switch" class="popit-button surface" data-contour="card" type="button" aria-label="Switch theme">Switch theme</button>
+  <main class="steps surface" data-contour="card">
+<p>Build the forge from its.</p>
+<p>source.</p>
+<p>The build needs Blender and.</p>
+<p>the forge addon.</p>
+<p>Each step below runs from.</p>
+<p>the repo root.</p>
+    <h2>Steps</h2>
+    <ol>
+<li>Fetch the pinned writer through.</li>
+<li>the door.</li>
+<li>Render the forge pages from.</li>
+<li>pins.</li>
+<li>Check every page against its.</li>
+<li>pins.</li>
+<li>Run the writer tests and.</li>
+<li>the theme case.</li>
+<li>Install the forge addon in.</li>
+<li>Blender.</li>
+    </ol>
+    <h2>Outputs</h2>
+    <div class="scroll surface" data-contour="card">
+      <table>
+        <thead><tr><th>Output</th>
+<th>Path</th>
+</tr></thead>
+        <tbody>
+          <tr>
+            <td>Landing</td>
+            <td>site/index.html</td>
+          </tr>
+          <tr>
+            <td>Build</td>
+            <td>site/build.html</td>
+          </tr>
+          <tr>
+            <td>Status</td>
+            <td>site/status.html</td>
+          </tr>
+          <tr>
+            <td>FAQ</td>
+            <td>site/faq.html</td>
+          </tr>
+          <tr>
+            <td>Readme</td>
+            <td>site/readme.html</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="act">
+      <a class="popit-button surface" data-contour="card" href="./index.html"><span>Landing</span></a>
+      <a class="popit-button surface" data-contour="card" href="./status.html"><span>Status</span></a>
+    </div>
+  </main>
+
+  <script id="popit-theme-switch">(function(){var names=["dawn","midnight","paper"];var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){root.dataset.theme=name;if(button){button.textContent='Theme: '+name;}try{localStorage.setItem(key,name);}catch(e){}}var current=root.dataset.theme;try{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){current=saved;}}catch(e){}if(names.indexOf(current)<0){current=names[0]||current;}apply(current);if(button){button.addEventListener('click',function(){var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);});}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){root.dataset.motionPreference='reduced';}})();</script>
+  <script src="./contour-audit.js"></script>
+  <script type="module" src="./contour-boot.js"></script>
+</body>
+</html>

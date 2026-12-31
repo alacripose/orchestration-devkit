@@ -1,0 +1,172 @@
+{
+  "schema": "pages.proving-case/1",
+  "theme": "#0c0e11",
+  "styles": ["controls.css", "contour-theme.css", "pages.css"],
+  "settings": {
+    "theme": "midnight",
+    "frame": "popit",
+    "material": "glass",
+    "motion": "pop",
+    "motionPreference": "full",
+    "dpi": "comfortable",
+    "switchLabel": "Switch theme",
+    "themes": {
+      "midnight": { "bg": "#0c0e11", "fg": "#e8edf2", "accent": "#6ea8ff", "surface": "rgba(255,255,255,0.06)" },
+      "paper": { "bg": "#f6f1e7", "fg": "#1c1a17", "accent": "#b25b2a", "surface": "rgba(0,0,0,0.05)" },
+      "dawn": { "bg": "#1a1024", "fg": "#f3e8ff", "accent": "#f0a6ff", "surface": "rgba(255,255,255,0.07)" }
+    }
+  },
+  "scripts": [
+    { "src": "contour-audit.js" },
+    { "src": "contour-boot.js", "module": true }
+  ],
+  "pages": [
+    {
+      "name": "landing",
+      "out": "site/index.html",
+      "title": "Deadlock Model Forge",
+      "header": {
+        "title": "Deadlock Model Forge",
+        "state": "family page writer",
+        "actions": [
+          { "kind": "button", "id": "tools", "class": "ghost popit-button surface", "title": "Open the tools page", "label": "Tools" },
+          { "kind": "button", "id": "docs", "class": "ghost popit-button surface", "title": "Open the readme page", "label": "Readme" }
+        ]
+      },
+      "blocks": [
+        { "type": "paragraph", "text": "Deadlock Model Forge builds item models from game data. Every page in this repo comes from the one family page writer. The writer is pinned at one revision and fetched through the door. The pins carry the page text and the Settings themes." },
+        { "type": "heading", "text": "One writer" },
+        { "type": "paragraph", "text": "The Basement Chat PWA and this page share one writer. That writer is the door page verb. It holds the popit app look and the Settings theme palettes. A theme switch sits on every page. The choice is stored in the browser and restored on the next visit." },
+        { "type": "actions", "items": [
+          { "label": "Readme", "href": "./readme.html" },
+          { "label": "Build", "href": "./build.html" },
+          { "label": "Status", "href": "./status.html" },
+          { "label": "FAQ", "href": "./faq.html" }
+        ] },
+        { "type": "heading", "text": "What the pages share" },
+        { "type": "table", "heading": "Page set", "columns": ["Page", "Source", "Writer"], "rows": [
+          ["Landing", "pages.pins.json", "door page verb"],
+          ["Build", "pages.pins.json", "door page verb"],
+          ["Status", "pages.pins.json", "door page verb"],
+          ["FAQ", "pages.pins.json", "door page verb"],
+          ["Readme", "pages.pins.json", "door page verb"]
+        ] },
+        { "type": "heading", "text": "How the writer is fetched" },
+        { "type": "steps", "heading": "Pinned path", "items": [
+          "A repo records one writer pin.",
+          "CI fetches that pin through the door.",
+          "The writer emits every page from pins.",
+          "The check proves each page matches its pins.",
+          "The pages publish from the emitted bytes."
+        ] },
+        { "type": "heading", "text": "Theme palettes" },
+        { "type": "paragraph", "text": "The Settings document names a theme, a frame, a material and a motion profile. The writer emits those values as page attributes. It emits each palette as CSS colour roles. The switch cycles the named themes in order. Midnight is dark and blue. Paper is warm and light. Dawn is violet and pink." },
+        { "type": "heading", "text": "Contour and control sheet" },
+        { "type": "paragraph", "text": "Every surface carries the family contour. The controls come from controls.css. The contour runtime draws each card and button. A page that drops the contour is refused by the writer audit. The audit runs on pages this writer emitted and on pages any other writer emitted." },
+        { "type": "heading", "text": "Scroll" },
+        { "type": "paragraph", "text": "This page is long on purpose. The proof scrolls from the top to the footer. Each section holds real pinned text. Each section stays readable in every theme. The footer sits at the end of the page." },
+        { "type": "heading", "text": "More sections" },
+        { "type": "paragraph", "text": "Section one describes the shared writer. Section two lists the page set. Section three lists the pinned steps. Section four names the themes. Section five describes the contour. Section six describes the proof scroll." },
+        { "type": "paragraph", "text": "Section seven repeats the shared promise. One writer emits every page. No repo keeps a copy of the renderer. No person types page HTML by hand. No bare skeleton ships to a project." },
+        { "type": "heading", "text": "Footer note" },
+        { "type": "paragraph", "text": "The proving case is Deadlock Model Forge. Its pages are new. The landing, build, status, FAQ and readme pages all come from this pins file. The writer emits each page in the family look." },
+        { "type": "fine", "text": "Rendered by the door page writer. Pins are the only source." }
+      ]
+    },
+    {
+      "name": "build",
+      "out": "site/build.html",
+      "title": "Build - Deadlock Model Forge",
+      "header": { "title": "Build", "state": "from pins" },
+      "blocks": [
+        { "type": "paragraph", "text": "Build the forge from its source. The build needs Blender and the forge addon. Each step below runs from the repo root." },
+        { "type": "steps", "heading": "Steps", "items": [
+          "Fetch the pinned writer through the door.",
+          "Render the forge pages from pins.",
+          "Check every page against its pins.",
+          "Run the writer tests and the theme case.",
+          "Install the forge addon in Blender."
+        ] },
+        { "type": "table", "heading": "Outputs", "columns": ["Output", "Path"], "rows": [
+          ["Landing", "site/index.html"],
+          ["Build", "site/build.html"],
+          ["Status", "site/status.html"],
+          ["FAQ", "site/faq.html"],
+          ["Readme", "site/readme.html"]
+        ] },
+        { "type": "actions", "items": [
+          { "label": "Landing", "href": "./index.html" },
+          { "label": "Status", "href": "./status.html" }
+        ] }
+      ]
+    },
+    {
+      "name": "status",
+      "out": "site/status.html",
+      "title": "Status - Deadlock Model Forge",
+      "header": { "title": "Status", "state": "recorded" },
+      "blocks": [
+        { "type": "paragraph", "text": "The forge tracks each family page in one place. Every page in the set shares one pins file. Every page names the same writer revision. The status rows below are recorded values." },
+        { "type": "table", "heading": "Page status", "columns": ["Page", "Emitted", "Checked"], "rows": [
+          ["Landing", "yes", "yes"],
+          ["Build", "yes", "yes"],
+          ["Status", "yes", "yes"],
+          ["FAQ", "yes", "yes"],
+          ["Readme", "yes", "yes"]
+        ] },
+        { "type": "paragraph", "text": "A page that drifts from its pins is refused. A page without the contour is refused. A page that carries no Settings themes is a page the proving case does not accept." },
+        { "type": "actions", "items": [
+          { "label": "Landing", "href": "./index.html" },
+          { "label": "Readme", "href": "./readme.html" }
+        ] }
+      ]
+    },
+    {
+      "name": "faq",
+      "out": "site/faq.html",
+      "title": "FAQ - Deadlock Model Forge",
+      "header": { "title": "FAQ", "state": "questions" },
+      "blocks": [
+        { "type": "heading", "text": "Why one writer" },
+        { "type": "paragraph", "text": "Three writers made three kinds of page. The Basement Chat PWA came from one writer. The landing pages came from separate copies. One writer removes the drift between them." },
+        { "type": "heading", "text": "Where do themes come from" },
+        { "type": "paragraph", "text": "The Settings app holds the theme palettes and the frame choices. The writer takes the Settings document as pins. It emits the theme attributes and the theme switch on every page." },
+        { "type": "heading", "text": "What about old pages" },
+        { "type": "paragraph", "text": "A project copy is retired. Its repo calls the pinned writer instead. The copy stays in git history and no new page is typed by hand." },
+        { "type": "heading", "text": "How do I switch the theme" },
+        { "type": "paragraph", "text": "Press the theme button. The page cycles to the next named theme. The browser stores the choice and restores it on the next visit." },
+        { "type": "actions", "items": [
+          { "label": "Landing", "href": "./index.html" },
+          { "label": "Build", "href": "./build.html" }
+        ] }
+      ]
+    },
+    {
+      "name": "readme",
+      "out": "site/readme.html",
+      "title": "Readme - Deadlock Model Forge",
+      "header": { "title": "Readme", "state": "how the pages work" },
+      "blocks": [
+        { "type": "paragraph", "text": "Deadlock Model Forge is a family project. Its pages come from the one family writer at a pinned revision. This readme is itself one of those pages." },
+        { "type": "steps", "heading": "For a new repo", "items": [
+          "Add one pins file.",
+          "Name the writer pin in the workflow.",
+          "Emit every page set member.",
+          "Run the page check and the theme case.",
+          "Publish the emitted bytes."
+        ] },
+        { "type": "paragraph", "text": "No repo keeps a copy of the renderer. No repo hand-writes a page. Every repo's landing, build, status, FAQ and readme pages come from the same writer." },
+        { "type": "actions", "items": [
+          { "label": "Landing", "href": "./index.html" },
+          { "label": "FAQ", "href": "./faq.html" }
+        ] },
+        { "type": "footer", "spans": [
+          { "id": "writer", "class": "mono", "title": "The page writer", "text": "door page verb" },
+          { "id": "pin", "class": "mono", "title": "Writer pin", "text": "one revision" }
+        ], "links": [
+          { "class": "mono", "href": "./index.html", "title": "Back to the landing page", "label": "landing" }
+        ] }
+      ]
+    }
+  ]
+}
