@@ -9,97 +9,117 @@
   <link rel="stylesheet" href="./contour-theme.css">
   <link rel="stylesheet" href="./pages.css">
   <style id="popit-settings">
-    html, body { margin: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-ink, #e8edf2); font: 16px/1.55 system-ui, sans-serif; }
-    body main, body .bar { max-width: 720px; margin: 0 auto; padding: 20px; }
-    .surface { background: var(--popit-surface, rgba(255,255,255,0.06)); border-radius: 14px; }
-    #theme-switch { margin: 12px auto; display: block; padding: 8px 14px; color: var(--popit-fg, #e8edf2); border: 1px solid var(--popit-accent, #6ea8ff); }
-    html[data-theme="dawn"] { --popit-bg: #1a1024; --popit-fg: #f3e8ff; --popit-accent: #f0a6ff; --popit-surface: rgba(255,255,255,0.07); --popit-ground: #1a1024; --popit-ink: #f3e8ff; --popit-primary: #f0a6ff; }
-    html[data-theme="midnight"] { --popit-bg: #0c0e11; --popit-fg: #e8edf2; --popit-accent: #6ea8ff; --popit-surface: rgba(255,255,255,0.06); --popit-ground: #0c0e11; --popit-ink: #e8edf2; --popit-primary: #6ea8ff; }
-    html[data-theme="paper"] { --popit-bg: #f6f1e7; --popit-fg: #1c1a17; --popit-accent: #b25b2a; --popit-surface: rgba(0,0,0,0.05); --popit-ground: #f6f1e7; --popit-ink: #1c1a17; --popit-primary: #b25b2a; }
+    :root { color-scheme: light dark; }
+    html, body { margin: 0; padding: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-text, #d9c9a6); font: 14px/1.5 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    body { padding: 28px 16px 40px; }
+    .settings-window { position: relative; max-width: 820px; margin: 0 auto; padding: 16px 18px 18px; background-color: var(--popit-secondary, var(--popit-surface, #14100b)); background-image: radial-gradient(170% 120% at 18% -10%, rgba(255,255,255,0.12), transparent 62%), linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.44)); color: var(--popit-text, #d9c9a6); isolation: isolate; animation: settings-in var(--popit-t-med, 220ms) cubic-bezier(0.22, 1.18, 0.36, 1) both; }
+    .settings-window .bar { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; max-width: none; margin: 0; padding: 0 0 12px; background: none; border: 0; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); border-radius: 0; user-select: none; }
+    .settings-window .bar .mark { color: var(--popit-primary, #b08d57); font-size: 14px; line-height: 1; }
+    .settings-window .bar h1 { margin: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--popit-title, var(--popit-emphasis, #e2c188)); }
+    .settings-window .bar .status { flex: none; margin: 0; padding: 2px 7px 1px; border: 1px solid var(--popit-line, rgba(176,141,87,0.32)); background: rgba(0,0,0,0.18); color: var(--popit-muted, #9c8a6b); font-family: Consolas, ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-window .bar .popit-button { flex: none; height: 26px; min-height: 26px; padding: 0 8px; color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+    .settings-window .settings { position: relative; margin-top: 12px; padding: 12px 14px 14px; background-color: var(--popit-secondary, var(--popit-surface, #14100b)); background-image: radial-gradient(170% 120% at 18% -10%, rgba(255,255,255,0.10), transparent 62%), linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.32)); color: var(--popit-text, #d9c9a6); }
+    .settings-head { display: flex; align-items: center; gap: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); color: var(--popit-title, var(--popit-emphasis, #e2c188)); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+    .settings-register { color: var(--popit-muted, #9c8a6b); font-weight: 400; letter-spacing: 0.12em; }
+    .settings-pane { margin-top: 12px; }
+    .settings-section-head { display: flex; justify-content: space-between; gap: 8px; color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+    .settings-section-head span:last-child { color: var(--popit-title, var(--popit-emphasis, #e2c188)); font-weight: 400; letter-spacing: 0.04em; text-transform: none; }
+    .settings-rule { margin-top: 10px; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); }
+    .settings-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .settings-row-text { display: block; margin-top: 4px; }
+    .settings-row-text p { margin: 0; }
+    .settings-row-fine p { margin: 0; color: var(--popit-muted, #9c8a6b); font-family: Consolas, ui-monospace, monospace; font-size: 10px; }
+    .settings-row-actions .popit-button { min-height: 29px; padding: 3px 9px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-row-steps ol { margin: 0; padding-left: 18px; }
+    .settings-row-steps li { margin: 2px 0; }
+    .settings-row-table { display: block; overflow-x: auto; padding: 4px; background: rgba(0,0,0,0.16); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); }
+    th { color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    td { color: var(--popit-text, #d9c9a6); }
+    .settings-choice { min-width: 160px; min-height: 29px; padding: 3px 10px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-window #theme-switch { display: inline-flex; align-items: center; margin: 0; padding: 3px 10px; background: none; border: 0; border-radius: 0; color: var(--popit-text, #d9c9a6); cursor: pointer; }
+    .settings-window .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: none; margin: 12px 0 0; padding: 10px 12px; background: none; border: 0; border-top: 1px solid var(--popit-line, rgba(176,141,87,0.32)); border-radius: 0; }
+    .settings-window .foot a { color: var(--popit-tertiary, var(--popit-accent, #d9c9a6)); }
+    a { color: var(--popit-tertiary, var(--popit-accent, #d9c9a6)); }
+    @keyframes settings-in { from { opacity: 0; transform: translateY(-5px) scale(0.985); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .settings-window { animation: none; } }
+    html[data-motion-preference="reduced"] .settings-window { animation: none; }
+    html[data-theme="dawn"] { --popit-bg: #1a1024; --popit-ground: #1a1024; --popit-fg: #f3e8ff; --popit-ink: #f3e8ff; --popit-text: #f3e8ff; --popit-surface: rgba(255,255,255,0.07); --popit-secondary: #24152f; --popit-accent: #f0a6ff; --popit-primary: #f0a6ff; --popit-tertiary: #ffc4e8; --popit-emphasis: #ffd9f2; --popit-title: #ffe8fa; --popit-muted: #b7a3c9; --popit-line: rgba(240,166,255,0.34); --popit-deep: #100818; }
+    html[data-theme="midnight"] { --popit-bg: #0c0e11; --popit-ground: #0c0e11; --popit-fg: #e8edf2; --popit-ink: #e8edf2; --popit-text: #e8edf2; --popit-surface: rgba(255,255,255,0.06); --popit-secondary: #131923; --popit-accent: #6ea8ff; --popit-primary: #6ea8ff; --popit-tertiary: #9cc4ff; --popit-emphasis: #b8d4ff; --popit-title: #d6e5ff; --popit-muted: #8b98ad; --popit-line: rgba(110,168,255,0.34); --popit-deep: #080a0c; }
+    html[data-theme="paper"] { --popit-bg: #f6f1e7; --popit-ground: #f6f1e7; --popit-fg: #1c1a17; --popit-ink: #1c1a17; --popit-text: #1c1a17; --popit-surface: rgba(0,0,0,0.05); --popit-secondary: #fffaf0; --popit-accent: #b25b2a; --popit-primary: #b25b2a; --popit-tertiary: #8a4a22; --popit-emphasis: #6b3416; --popit-title: #4a2410; --popit-muted: #756b5e; --popit-line: rgba(178,91,42,0.34); --popit-deep: #e6ddcc; }
   </style>
 </head>
 <body>
-  <header class="bar surface" data-contour="card">
-    <div class="mark surface" data-contour="card" aria-hidden="true"></div>
-    <div class="title">
+  <section class="settings-window" data-contour="window" data-window="popit-settings-package" data-settings="popit.settings/1" aria-label="Status">
+    <header class="bar" data-contour="card" data-region="bar">
+      <span class="mark" aria-hidden="true">&#9670;</span>
       <h1>Status</h1>
-      <p id="state" class="state">recorded</p>
-    </div>
-  </header>
-
-  <section class="notice surface" data-contour="card">
-    <h2>Two machine rule</h2>
-<p>The courts use two machines.</p>
-<p>The Windows machine runs Freebuff Desktop.</p>
-<p>The Windows machine is primary.</p>
-<p>The Debian machine is the secondary.</p>
-<p>A civilian like Marlowe moves the halo mouse.</p>
-<p>Marlowe opens Freebuff on the Debian machine.</p>
-<p>Marlowe reads every turn in full.</p>
-<p>Extreme cases can use a family device like Mako.</p>
-<p>Mako reads the chain of thought in the Android app.</p>
-<p>The desktop app hid its chain of thought.</p>
-  </section>
-
-  <button id="theme-switch" class="popit-button surface" data-contour="card" type="button" aria-label="Switch theme">Switch theme</button>
-  <main class="steps surface" data-contour="card">
+      <p id="state" class="status" data-contour="card" data-state="live">recorded</p>
+    </header>
+    <section class="settings surface-motion" data-contour="card" role="region" aria-label="Settings">
+      <div class="settings-head"><span>Settings</span><span class="settings-register">page surface</span></div>
+      <section class="settings-pane" data-settings-pane="theme">
+        <div class="settings-section-head"><span>Theme</span><span id="theme-current">midnight</span></div>
+        <div class="settings-row" role="group" aria-label="Theme">
+          <button id="theme-switch" class="popit-button surface settings-choice" data-contour="card" type="button" aria-label="Switch theme">Switch theme</button>
+        </div>
+      </section>
+      <section class="settings-pane notice" aria-label="Two machine rule">
+        <div class="settings-section-head"><span>Two machine rule</span></div>
+        <div class="settings-row settings-row-text"><p>The courts use two machines.</p></div>
+        <div class="settings-row settings-row-text"><p>The Windows machine runs Freebuff Desktop.</p></div>
+        <div class="settings-row settings-row-text"><p>The Windows machine is primary.</p></div>
+        <div class="settings-row settings-row-text"><p>The Debian machine is the secondary.</p></div>
+        <div class="settings-row settings-row-text"><p>A civilian like Marlowe moves the halo mouse.</p></div>
+        <div class="settings-row settings-row-text"><p>Marlowe opens Freebuff on the Debian machine.</p></div>
+        <div class="settings-row settings-row-text"><p>Marlowe reads every turn in full.</p></div>
+        <div class="settings-row settings-row-text"><p>Extreme cases can use a family device like Mako.</p></div>
+        <div class="settings-row settings-row-text"><p>Mako reads the chain of thought in the Android app.</p></div>
+        <div class="settings-row settings-row-text"><p>The desktop app hid its chain of thought.</p></div>
+      </section>
+    <section class="settings-pane">
+      <div class="settings-row settings-row-text">
 <p>The forge tracks each family.</p>
-<p>page in one place.</p>
-<p>Every page in the set.</p>
-<p>shares one pins file.</p>
-<p>Every page names the same.</p>
-<p>writer revision.</p>
-<p>The status rows below are.</p>
-<p>recorded values.</p>
-    <h2>Page status</h2>
-    <div class="scroll surface" data-contour="card">
-      <table>
-        <thead><tr><th>Page</th>
-<th>Emitted</th>
-<th>Checked</th>
-</tr></thead>
-        <tbody>
-          <tr>
-            <td>Landing</td>
-            <td>yes</td>
-            <td>yes</td>
-          </tr>
-          <tr>
-            <td>Build</td>
-            <td>yes</td>
-            <td>yes</td>
-          </tr>
-          <tr>
-            <td>Status</td>
-            <td>yes</td>
-            <td>yes</td>
-          </tr>
-          <tr>
-            <td>FAQ</td>
-            <td>yes</td>
-            <td>yes</td>
-          </tr>
-          <tr>
-            <td>Readme</td>
-            <td>yes</td>
-            <td>yes</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <p>page in one place.</p>
+      <p>Every page in the set.</p>
+      <p>shares one pins file.</p>
+      <p>Every page names the same.</p>
+      <p>writer revision.</p>
+      <p>The status rows below are.</p>
+      <p>recorded values.</p>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Page status</span></div>
+      <div class="settings-row settings-row-table surface scroll surface-motion" data-contour="card">
+        <table>
+          <thead><tr><th>Page</th><th>Emitted</th><th>Checked</th></tr></thead>
+          <tbody>
+            <tr><td>Landing</td><td>yes</td><td>yes</td></tr>
+            <tr><td>Build</td><td>yes</td><td>yes</td></tr>
+            <tr><td>Status</td><td>yes</td><td>yes</td></tr>
+            <tr><td>FAQ</td><td>yes</td><td>yes</td></tr>
+            <tr><td>Readme</td><td>yes</td><td>yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="settings-row settings-row-text">
 <p>The writer refuses a page.</p>
-<p>that drifts from its pins.</p>
-<p>It refuses a page without.</p>
-<p>the contour.</p>
-<p>The proving case rejects a.</p>
-<p>page without Settings themes.</p>
-    <div class="act">
-      <a class="popit-button surface" data-contour="card" href="./index.html"><span>Landing</span></a>
-      <a class="popit-button surface" data-contour="card" href="./readme.html"><span>Readme</span></a>
-    </div>
-  </main>
-
-  <script id="popit-theme-switch">(function(){var names=["dawn","midnight","paper"];var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){root.dataset.theme=name;if(button){button.textContent='Theme: '+name;}try{localStorage.setItem(key,name);}catch(e){}}var current=root.dataset.theme;try{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){current=saved;}}catch(e){}if(names.indexOf(current)<0){current=names[0]||current;}apply(current);if(button){button.addEventListener('click',function(){var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);});}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){root.dataset.motionPreference='reduced';}})();</script>
+      <p>that drifts from its pins.</p>
+      <p>It refuses a page without.</p>
+      <p>the contour.</p>
+      <p>The proving case rejects a.</p>
+      <p>page without Settings themes.</p>
+      </div>
+      <div class="settings-row settings-row-actions">
+        <a class="popit-button surface" data-contour="card" href="./index.html"><span>Landing</span></a>
+        <a class="popit-button surface" data-contour="card" href="./readme.html"><span>Readme</span></a>
+      </div>
+    </section>
+    </section>
+  </section>
+  <script id="popit-theme-switch">(function(){var names=["dawn","midnight","paper"];var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){root.dataset.theme=name;if(button){button.textContent='Theme: '+name;}var label=document.getElementById('theme-current');if(label){label.textContent=name;}try{localStorage.setItem(key,name);}catch(e){}}var current=root.dataset.theme;try{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){current=saved;}}catch(e){}if(names.indexOf(current)<0){current=names[0]||current;}apply(current);if(button){button.addEventListener('click',function(){var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);});}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){root.dataset.motionPreference='reduced';}})();</script>
   <script src="./contour-audit.js"></script>
   <script type="module" src="./contour-boot.js"></script>
 </body>
