@@ -11,9 +11,9 @@
     "dpi": "comfortable",
     "switchLabel": "Switch theme",
     "themes": {
-      "midnight": { "bg": "#0c0e11", "fg": "#e8edf2", "accent": "#6ea8ff", "surface": "rgba(255,255,255,0.06)" },
-      "paper": { "bg": "#f6f1e7", "fg": "#1c1a17", "accent": "#b25b2a", "surface": "rgba(0,0,0,0.05)" },
-      "dawn": { "bg": "#1a1024", "fg": "#f3e8ff", "accent": "#f0a6ff", "surface": "rgba(255,255,255,0.07)" }
+      "midnight": { "bg": "#0c0e11", "fg": "#e8edf2", "accent": "#6ea8ff", "surface": "rgba(255,255,255,0.06)", "ground": "#0c0e11", "deep": "#080a0c", "ink": "#e8edf2", "text": "#e8edf2", "primary": "#6ea8ff", "secondary": "#131923", "tertiary": "#9cc4ff", "emphasis": "#b8d4ff", "title": "#d6e5ff", "muted": "#8b98ad", "line": "rgba(110,168,255,0.34)" },
+      "paper": { "bg": "#f6f1e7", "fg": "#1c1a17", "accent": "#b25b2a", "surface": "rgba(0,0,0,0.05)", "ground": "#f6f1e7", "deep": "#e6ddcc", "ink": "#1c1a17", "text": "#1c1a17", "primary": "#b25b2a", "secondary": "#fffaf0", "tertiary": "#8a4a22", "emphasis": "#6b3416", "title": "#4a2410", "muted": "#756b5e", "line": "rgba(178,91,42,0.34)" },
+      "dawn": { "bg": "#1a1024", "fg": "#f3e8ff", "accent": "#f0a6ff", "surface": "rgba(255,255,255,0.07)", "ground": "#1a1024", "deep": "#100818", "ink": "#f3e8ff", "text": "#f3e8ff", "primary": "#f0a6ff", "secondary": "#24152f", "tertiary": "#ffc4e8", "emphasis": "#ffd9f2", "title": "#ffe8fa", "muted": "#b7a3c9", "line": "rgba(240,166,255,0.34)" }
     }
   },
   "scripts": [

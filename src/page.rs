@@ -538,27 +538,7 @@ fn head(pins: &serde_json::Value) -> String {
         out.push_str(&format!("  <link rel=\"stylesheet\" href=\"./{}\">\n", esc(&style)));
     }
     if themed {
-        out.push_str("  <style id=\"popit-settings\">\n");
-        out.push_str("    html, body { margin: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-ink, #e8edf2); font: 16px/1.55 system-ui, sans-serif; }\n");
-        out.push_str("    body main, body .bar { max-width: 720px; margin: 0 auto; padding: 20px; }\n");
-        out.push_str("    .surface { background: var(--popit-surface, rgba(255,255,255,0.06)); border-radius: 14px; }\n");
-        out.push_str("    #theme-switch { margin: 12px auto; display: block; padding: 8px 14px; color: var(--popit-fg, #e8edf2); border: 1px solid var(--popit-accent, #6ea8ff); }\n");
-        if let Some(themes) = settings.get("themes").and_then(|v| v.as_object()) {
-            for (name, palette) in themes {
-                out.push_str(&format!(
-                    "    html[data-theme=\"{}\"] {{ --popit-bg: {}; --popit-fg: {}; --popit-accent: {}; --popit-surface: {}; --popit-ground: {}; --popit-ink: {}; --popit-primary: {}; }}\n",
-                    esc(name),
-                    esc(&text_of(palette, "bg")),
-                    esc(&text_of(palette, "fg")),
-                    esc(&text_of(palette, "accent")),
-                    esc(&text_of(palette, "surface")),
-                    esc(&text_of(palette, "bg")),
-                    esc(&text_of(palette, "fg")),
-                    esc(&text_of(palette, "accent"))
-                ));
-            }
-        }
-        out.push_str("  </style>\n");
+        out.push_str(&settings_style(&settings));
     }
     let body_class = text_of(pins, "body_class");
     if body_class.is_empty() {
@@ -629,50 +609,273 @@ fn surface_fixture(name: &str) -> Result<&'static str, String> {
 }
 
 /// The family-wide two-machine rule, carried by every page this writer renders.
+const TWO_MACHINE_SENTENCES: [&str; 10] = [
+    "The courts use two machines.",
+    "The Windows machine runs Freebuff Desktop.",
+    "The Windows machine is primary.",
+    "The Debian machine is the secondary.",
+    "A civilian like Marlowe moves the halo mouse.",
+    "Marlowe opens Freebuff on the Debian machine.",
+    "Marlowe reads every turn in full.",
+    "Extreme cases can use a family device like Mako.",
+    "Mako reads the chain of thought in the Android app.",
+    "The desktop app hid its chain of thought.",
+];
+
 fn two_machine_notice() -> String {
-    let sentences = [
-        "The courts use two machines.",
-        "The Windows machine runs Freebuff Desktop.",
-        "The Windows machine is primary.",
-        "The Debian machine is the secondary.",
-        "A civilian like Marlowe moves the halo mouse.",
-        "Marlowe opens Freebuff on the Debian machine.",
-        "Marlowe reads every turn in full.",
-        "Extreme cases can use a family device like Mako.",
-        "Mako reads the chain of thought in the Android app.",
-        "The desktop app hid its chain of thought.",
-    ];
     let mut out = String::from("  <section class=\"notice surface\" data-contour=\"card\">\n");
     out.push_str("    <h2>Two machine rule</h2>\n");
-    for sentence in sentences {
+    for sentence in TWO_MACHINE_SENTENCES {
         out.push_str(&format!("<p>{}</p>\n", esc(sentence)));
     }
     out.push_str("  </section>\n\n");
     out
 }
 
-fn render_inner(pins: &serde_json::Value, fixture: &str) -> Result<String, String> {
-    let mut out = head(pins);
-    let header = pins.get("header").cloned().unwrap_or(serde_json::Value::Null);
-    // **A page that declares no header gets no header.** The panel is painted by the family
-    // stylesheet, so emitting it with nothing inside puts an empty surface on screen. A page
-    // whose whole job is a running game declares no header, and
-    // `civilians_game_contract.md:285` allows no persistent interface the page did not need.
-    let header_title = text_of(&header, "title");
-    let header_state = text_of(&header, "state");
-    let has_header = !header_title.trim().is_empty() || !header_state.trim().is_empty();
-    if has_header {
-    out.push_str("  <header class=\"bar surface\" data-contour=\"card\">\n");
-    out.push_str("    <div class=\"mark surface\" data-contour=\"card\" aria-hidden=\"true\"></div>\n");
-    out.push_str("    <div class=\"title\">\n");
-            out.push_str(&format!("      <h1>{}</h1>\n", esc(&knock(&text_of(&header, "title")))));
-    out.push_str(&format!(
-        "      <p id=\"state\" class=\"state\">{}</p>\n",
-        esc(&knock(&text_of(&header, "state")))
-    ));
-    out.push_str("    </div>\n");
-    // A header may carry one `action` or an `actions` list. Two buttons are a shape a page needs (a door plus a
-    // destructive action), and without the list an author adds the second one to the output by hand.
+fn settings_two_machine_notice() -> String {
+    let mut out = String::from("      <section class=\"settings-pane notice\" aria-label=\"Two machine rule\">\n");
+    out.push_str("        <div class=\"settings-section-head\"><span>Two machine rule</span></div>\n");
+    for sentence in TWO_MACHINE_SENTENCES {
+        out.push_str(&format!(
+            "        <div class=\"settings-row settings-row-text\"><p>{}</p></div>\n",
+            esc(sentence)
+        ));
+    }
+    out.push_str("      </section>\n");
+    out
+}
+
+fn role_of(palette: &serde_json::Value, key: &str, fallback: &str) -> String {
+    let value = text_of(palette, key);
+    if value.is_empty() { fallback.to_string() } else { value }
+}
+
+/// The Settings package window base style. The parts mirror the settings window in popit-shell:
+/// the window frame, the title bar, the settings panel, its section heads, its rows and its motion.
+fn settings_style(settings: &serde_json::Value) -> String {
+    let mut out = String::from("  <style id=\"popit-settings\">\n");
+    out.push_str(r##"    :root { color-scheme: light dark; }
+    html, body { margin: 0; padding: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-text, #d9c9a6); font: 14px/1.5 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    body { padding: 28px 16px 40px; }
+    .settings-window { position: relative; max-width: 820px; margin: 0 auto; padding: 16px 18px 18px; background-color: var(--popit-secondary, var(--popit-surface, #14100b)); background-image: radial-gradient(170% 120% at 18% -10%, rgba(255,255,255,0.12), transparent 62%), linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.44)); color: var(--popit-text, #d9c9a6); isolation: isolate; animation: settings-in var(--popit-t-med, 220ms) cubic-bezier(0.22, 1.18, 0.36, 1) both; }
+    .settings-window .bar { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; max-width: none; margin: 0; padding: 0 0 12px; background: none; border: 0; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); border-radius: 0; user-select: none; }
+    .settings-window .bar .mark { color: var(--popit-primary, #b08d57); font-size: 14px; line-height: 1; }
+    .settings-window .bar h1 { margin: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--popit-title, var(--popit-emphasis, #e2c188)); }
+    .settings-window .bar .status { flex: none; margin: 0; padding: 2px 7px 1px; border: 1px solid var(--popit-line, rgba(176,141,87,0.32)); background: rgba(0,0,0,0.18); color: var(--popit-muted, #9c8a6b); font-family: Consolas, ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-window .bar .popit-button { flex: none; height: 26px; min-height: 26px; padding: 0 8px; color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+    .settings-window .settings { position: relative; margin-top: 12px; padding: 12px 14px 14px; background-color: var(--popit-secondary, var(--popit-surface, #14100b)); background-image: radial-gradient(170% 120% at 18% -10%, rgba(255,255,255,0.10), transparent 62%), linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.32)); color: var(--popit-text, #d9c9a6); }
+    .settings-head { display: flex; align-items: center; gap: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); color: var(--popit-title, var(--popit-emphasis, #e2c188)); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+    .settings-register { color: var(--popit-muted, #9c8a6b); font-weight: 400; letter-spacing: 0.12em; }
+    .settings-pane { margin-top: 12px; }
+    .settings-section-head { display: flex; justify-content: space-between; gap: 8px; color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+    .settings-section-head span:last-child { color: var(--popit-title, var(--popit-emphasis, #e2c188)); font-weight: 400; letter-spacing: 0.04em; text-transform: none; }
+    .settings-rule { margin-top: 10px; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); }
+    .settings-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .settings-row-text { display: block; margin-top: 4px; }
+    .settings-row-text p { margin: 0; }
+    .settings-row-fine p { margin: 0; color: var(--popit-muted, #9c8a6b); font-family: Consolas, ui-monospace, monospace; font-size: 10px; }
+    .settings-row-actions .popit-button { min-height: 29px; padding: 3px 9px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-row-steps ol { margin: 0; padding-left: 18px; }
+    .settings-row-steps li { margin: 2px 0; }
+    .settings-row-table { display: block; overflow-x: auto; padding: 4px; background: rgba(0,0,0,0.16); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); }
+    th { color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    td { color: var(--popit-text, #d9c9a6); }
+    .settings-choice { min-width: 160px; min-height: 29px; padding: 3px 10px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-window #theme-switch { display: inline-flex; align-items: center; margin: 0; padding: 3px 10px; background: none; border: 0; border-radius: 0; color: var(--popit-text, #d9c9a6); cursor: pointer; }
+    .settings-window .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: none; margin: 12px 0 0; padding: 10px 12px; background: none; border: 0; border-top: 1px solid var(--popit-line, rgba(176,141,87,0.32)); border-radius: 0; }
+    .settings-window .foot a { color: var(--popit-tertiary, var(--popit-accent, #d9c9a6)); }
+    a { color: var(--popit-tertiary, var(--popit-accent, #d9c9a6)); }
+    @keyframes settings-in { from { opacity: 0; transform: translateY(-5px) scale(0.985); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .settings-window { animation: none; } }
+    html[data-motion-preference="reduced"] .settings-window { animation: none; }
+"##);
+    if let Some(themes) = settings.get("themes").and_then(|v| v.as_object()) {
+        for (name, palette) in themes {
+            let bg = text_of(palette, "bg");
+            let fg = text_of(palette, "fg");
+            let accent = text_of(palette, "accent");
+            let surface = text_of(palette, "surface");
+            let bg_fallback = if bg.is_empty() { "#0c0e11" } else { bg.as_str() };
+            let fg_fallback = if fg.is_empty() { "#e8edf2" } else { fg.as_str() };
+            let accent_fallback = if accent.is_empty() { "#b08d57" } else { accent.as_str() };
+            let surface_fallback = if surface.is_empty() { "rgba(255,255,255,0.06)" } else { surface.as_str() };
+            let ground = role_of(palette, "ground", bg_fallback);
+            let text = role_of(palette, "text", fg_fallback);
+            let primary = role_of(palette, "primary", accent_fallback);
+            let secondary = role_of(palette, "secondary", surface_fallback);
+            let tertiary = role_of(palette, "tertiary", accent_fallback);
+            let emphasis = role_of(palette, "emphasis", accent_fallback);
+            let title = role_of(palette, "title", emphasis.as_str());
+            let muted = role_of(palette, "muted", "#9c8a6b");
+            let line = role_of(palette, "line", accent_fallback);
+            let deep = role_of(palette, "deep", bg_fallback);
+            let ink = role_of(palette, "ink", text.as_str());
+            out.push_str(&format!(
+                "    html[data-theme=\"{}\"] {{ --popit-bg: {}; --popit-ground: {}; --popit-fg: {}; --popit-ink: {}; --popit-text: {}; --popit-surface: {}; --popit-secondary: {}; --popit-accent: {}; --popit-primary: {}; --popit-tertiary: {}; --popit-emphasis: {}; --popit-title: {}; --popit-muted: {}; --popit-line: {}; --popit-deep: {}; }}\n",
+                esc(name), esc(bg_fallback), esc(&ground), esc(fg_fallback), esc(&ink), esc(&text),
+                esc(surface_fallback), esc(&secondary), esc(accent_fallback), esc(&primary),
+                esc(&tertiary), esc(&emphasis), esc(&title), esc(&muted), esc(&line), esc(&deep)
+            ));
+        }
+    }
+    out.push_str("  </style>\n");
+    out
+}
+
+fn settings_blocks(blocks: &[serde_json::Value]) -> Result<(String, String), String> {
+    let mut out = String::new();
+    let mut footer = String::new();
+    let mut open = false;
+    for item in blocks {
+        let kind = text_of(item, "type");
+        if kind == "footer" {
+            if open {
+                out.push_str("    </section>\n");
+                open = false;
+            }
+            footer = block(item)?;
+            continue;
+        }
+        match kind.as_str() {
+            "heading" => {
+                if open {
+                    out.push_str("    </section>\n");
+                }
+                out.push_str("    <section class=\"settings-pane\">\n");
+                out.push_str(&format!(
+                    "      <div class=\"settings-section-head\"><span>{}</span></div>\n",
+                    esc(&knock(&text_of(item, "text")))
+                ));
+                open = true;
+            }
+            "paragraph" => {
+                if !open {
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    open = true;
+                }
+                out.push_str("      <div class=\"settings-row settings-row-text\">\n");
+                out.push_str(&prose_nodes(&text_of(item, "text"), "").join("\n      "));
+                out.push_str("\n      </div>\n");
+            }
+            "fine" => {
+                if !open {
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    open = true;
+                }
+                out.push_str("      <div class=\"settings-row settings-row-fine\">\n");
+                out.push_str(&prose_nodes(&text_of(item, "text"), "fine").join("\n      "));
+                out.push_str("\n      </div>\n");
+            }
+            "actions" => {
+                if !open {
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    open = true;
+                }
+                out.push_str("      <div class=\"settings-row settings-row-actions\">\n");
+                if let Some(items) = item.get("items").and_then(|v| v.as_array()) {
+                    for row in items {
+                        out.push_str(&format!("        {}\n", action(row)));
+                    }
+                }
+                out.push_str("      </div>\n");
+            }
+            "steps" => {
+                let heading = text_of(item, "heading");
+                if !heading.is_empty() {
+                    if open {
+                        out.push_str("    </section>\n");
+                    }
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    out.push_str(&format!(
+                        "      <div class=\"settings-section-head\"><span>{}</span></div>\n",
+                        esc(&knock(&heading))
+                    ));
+                    open = true;
+                } else if !open {
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    open = true;
+                }
+                out.push_str("      <div class=\"settings-row settings-row-steps\">\n        <ol>\n");
+                for row in strings_of(item, "items") {
+                    for line in sentences(&row) {
+                        out.push_str(&format!("          <li>{}</li>\n", esc(&line)));
+                    }
+                }
+                out.push_str("        </ol>\n      </div>\n");
+            }
+            "table" => {
+                let heading = text_of(item, "heading");
+                if !heading.is_empty() {
+                    if open {
+                        out.push_str("    </section>\n");
+                    }
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    out.push_str(&format!(
+                        "      <div class=\"settings-section-head\"><span>{}</span></div>\n",
+                        esc(&knock(&heading))
+                    ));
+                    open = true;
+                } else if !open {
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    open = true;
+                }
+                out.push_str("      <div class=\"settings-row settings-row-table surface scroll surface-motion\" data-contour=\"card\">\n        <table>\n          <thead><tr>");
+                for column in strings_of(item, "columns") {
+                    out.push_str(&format!("<th>{}</th>", esc(&knock(&column))));
+                }
+                out.push_str("</tr></thead>\n          <tbody>\n");
+                if let Some(rows) = item.get("rows").and_then(|v| v.as_array()) {
+                    for row in rows {
+                        out.push_str("            <tr>");
+                        if let Some(cells) = row.as_array() {
+                            for cell in cells {
+                                out.push_str(&format!("<td>{}</td>", esc(&knock(cell.as_str().unwrap_or("")))));
+                            }
+                        }
+                        out.push_str("</tr>\n");
+                    }
+                }
+                out.push_str("          </tbody>\n        </table>\n      </div>\n");
+            }
+            other => {
+                if !open {
+                    out.push_str("    <section class=\"settings-pane\">\n");
+                    open = true;
+                }
+                let rendered = block(item)?;
+                if other == "identity" || other == "form" || other == "code-panel" || other == "chat-log" || other == "attachment" || other == "composer" {
+                    out.push_str(&format!("{}\n", rendered));
+                } else {
+                    out.push_str(&format!("{}\n", rendered));
+                }
+            }
+        }
+    }
+    if open {
+        out.push_str("    </section>\n");
+    }
+    Ok((out, footer))
+}
+
+fn settings_window(pins: &serde_json::Value, header: &serde_json::Value, settings: &serde_json::Value) -> Result<String, String> {
+    let declared = knock(&text_of(header, "title"));
+    let title = if declared.is_empty() { knock(&text_of(pins, "title")) } else { declared };
+    let state = knock(&text_of(header, "state"));
+    let mut out = format!(
+        "  <section class=\"settings-window\" data-contour=\"window\" data-window=\"popit-settings-package\" data-settings=\"popit.settings/1\" aria-label=\"{}\">\n",
+        esc(&title)
+    );
+    out.push_str("    <header class=\"bar\" data-contour=\"card\" data-region=\"bar\">\n");
+    out.push_str("      <span class=\"mark\" aria-hidden=\"true\">&#9670;</span>\n");
+    out.push_str(&format!("      <h1>{}</h1>\n", esc(&title)));
+    if !state.is_empty() {
+        out.push_str(&format!(
+            "      <p id=\"state\" class=\"status\" data-contour=\"card\" data-state=\"live\">{}</p>\n",
+            esc(&state)
+        ));
+    }
     let mut header_items: Vec<serde_json::Value> = Vec::new();
     if let Some(items) = header.get("actions").and_then(|v| v.as_array()) {
         header_items.extend(items.iter().cloned());
@@ -683,68 +886,126 @@ fn render_inner(pins: &serde_json::Value, fixture: &str) -> Result<String, Strin
     for item in &header_items {
         if text_of(item, "kind") == "button" {
             out.push_str(&format!(
-                "    <button id=\"{}\" class=\"{}\" data-contour=\"card\" type=\"button\" title=\"{}\">{}</button>\n",
+                "      <button id=\"{}\" class=\"{}\" data-contour=\"card\" type=\"button\" title=\"{}\">{}</button>\n",
                 esc(&text_of(item, "id")),
                 esc(&text_of(item, "class")),
                 esc(&knock(&text_of(item, "title"))),
                 esc(&knock(&text_of(item, "label")))
             ));
         } else {
-            out.push_str(&format!("    {}\n", action(item)));
+            out.push_str(&format!("      {}\n", action(item)));
         }
     }
-    out.push_str("  </header>\n\n");
+    out.push_str("    </header>\n");
+    out.push_str("    <section class=\"settings surface-motion\" data-contour=\"card\" role=\"region\" aria-label=\"Settings\">\n");
+    out.push_str("      <div class=\"settings-head\"><span>Settings</span><span class=\"settings-register\">page surface</span></div>\n");
+    let switch_label = {
+        let given = text_of(settings, "switchLabel");
+        if given.is_empty() { "Switch theme".to_string() } else { given }
+    };
+    let theme_name = text_of(settings, "theme");
+    let shown = if theme_name.is_empty() { "theme".to_string() } else { theme_name };
+    out.push_str("      <section class=\"settings-pane\" data-settings-pane=\"theme\">\n");
+    out.push_str(&format!(
+        "        <div class=\"settings-section-head\"><span>Theme</span><span id=\"theme-current\">{}</span></div>\n",
+        esc(&shown)
+    ));
+    out.push_str("        <div class=\"settings-row\" role=\"group\" aria-label=\"Theme\">\n");
+    out.push_str(&format!(
+        "          <button id=\"theme-switch\" class=\"popit-button surface settings-choice\" data-contour=\"card\" type=\"button\" aria-label=\"Switch theme\">{}</button>\n",
+        esc(&knock(&switch_label))
+    ));
+    out.push_str("        </div>\n      </section>\n");
+    out.push_str(&settings_two_machine_notice());
+    let blocks = pins.get("blocks").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let (body, footer) = settings_blocks(&blocks)?;
+    out.push_str(&body);
+    out.push_str("    </section>\n");
+    if !footer.is_empty() {
+        out.push_str(&footer);
+        out.push('\n');
     }
-    out.push_str(&two_machine_notice());
+    out.push_str("  </section>\n");
+    Ok(out)
+}
 
+fn render_inner(pins: &serde_json::Value, fixture: &str) -> Result<String, String> {
+    let mut out = head(pins);
+    let header = pins.get("header").cloned().unwrap_or(serde_json::Value::Null);
     let settings = pins.get("settings").cloned().unwrap_or(serde_json::Value::Null);
     let themed = settings.is_object();
     if themed {
-        let label = {
-            let given = text_of(&settings, "switchLabel");
-            if given.is_empty() { "Switch theme".to_string() } else { given }
-        };
-        out.push_str(&format!(
-            "  <button id=\"theme-switch\" class=\"popit-button surface\" data-contour=\"card\" type=\"button\" aria-label=\"Switch theme\">{}</button>\n",
-            esc(&knock(&label))
-        ));
-    }
+        out.push_str(&settings_window(pins, &header, &settings)?);
+    } else {
+        // **A page that declares no header gets no header.** The panel is painted by the family
+        // stylesheet, so emitting it with nothing inside puts an empty surface on screen. A page
+        // whose whole job is a running game declares no header, and
+        // `civilians_game_contract.md:285` allows no persistent interface the page did not need.
+        let header_title = text_of(&header, "title");
+        let header_state = text_of(&header, "state");
+        let has_header = !header_title.trim().is_empty() || !header_state.trim().is_empty();
+        if has_header {
+            out.push_str("  <header class=\"bar surface\" data-contour=\"card\">\n");
+            out.push_str("    <div class=\"mark surface\" data-contour=\"card\" aria-hidden=\"true\"></div>\n");
+            out.push_str("    <div class=\"title\">\n");
+            out.push_str(&format!("      <h1>{}</h1>\n", esc(&knock(&text_of(&header, "title")))));
+            out.push_str(&format!(
+                "      <p id=\"state\" class=\"state\">{}</p>\n",
+                esc(&knock(&text_of(&header, "state")))
+            ));
+            out.push_str("    </div>\n");
+            let mut header_items: Vec<serde_json::Value> = Vec::new();
+            if let Some(items) = header.get("actions").and_then(|v| v.as_array()) {
+                header_items.extend(items.iter().cloned());
+            }
+            if let Some(item) = header.get("action") {
+                header_items.push(item.clone());
+            }
+            for item in &header_items {
+                if text_of(item, "kind") == "button" {
+                    out.push_str(&format!(
+                        "    <button id=\"{}\" class=\"{}\" data-contour=\"card\" type=\"button\" title=\"{}\">{}</button>\n",
+                        esc(&text_of(item, "id")),
+                        esc(&text_of(item, "class")),
+                        esc(&knock(&text_of(item, "title"))),
+                        esc(&knock(&text_of(item, "label")))
+                    ));
+                } else {
+                    out.push_str(&format!("    {}\n", action(item)));
+                }
+            }
+            out.push_str("  </header>\n\n");
+        }
+        out.push_str(&two_machine_notice());
 
-    if let Some(blocks) = pins.get("blocks").and_then(|v| v.as_array()) {
-        // A chat surface has no prose column: the log, the composer and the footer are siblings of the body.
-        // Opening a `main` for them and closing it again would emit an empty wrapper, which is markup the page
-        // never needed. The wrapper exists only when there is prose to wrap.
-        let special = |item: &serde_json::Value| {
-            matches!(text_of(item, "type").as_str(),
-                     "chat-log" | "attachment" | "composer" | "footer" | "code-panel")
-        };
-        let has_prose = blocks.iter().any(|item| !special(item));
-        let mut open = false;
-        for item in blocks {
-            if special(item) {
-                if open {
-                    out.push_str("  </main>\n");
-                    open = false;
+        if let Some(blocks) = pins.get("blocks").and_then(|v| v.as_array()) {
+            let special = |item: &serde_json::Value| {
+                matches!(text_of(item, "type").as_str(),
+                         "chat-log" | "attachment" | "composer" | "footer" | "code-panel")
+            };
+            let has_prose = blocks.iter().any(|item| !special(item));
+            let mut open = false;
+            for item in blocks {
+                if special(item) {
+                    if open {
+                        out.push_str("  </main>\n");
+                        open = false;
+                    }
+                    out.push_str(&format!("{}\n", block(item)?));
+                    continue;
+                }
+                if !open {
+                    out.push_str("  <main class=\"steps surface\" data-contour=\"card\">\n");
+                    open = true;
                 }
                 out.push_str(&format!("{}\n", block(item)?));
-                continue;
             }
-            if !open {
-                // The container is painted by the family stylesheet (background and a
-                // border), so it is a surface and carries the family contour. Without it
-                // the page's own audit refuses the element as `surface-not-nine-slice`
-                // and strips the paint, which is what painted `contour refused: 2` into
-                // the header before the audit result moved to the log.
-                out.push_str("  <main class=\"steps surface\" data-contour=\"card\">\n");
-                open = true;
+            if open {
+                out.push_str("  </main>\n");
             }
-            out.push_str(&format!("{}\n", block(item)?));
-        }
-        if open {
-            out.push_str("  </main>\n");
-        }
-        if has_prose {
-            out.push('\n');
+            if has_prose {
+                out.push('\n');
+            }
         }
     }
 
@@ -756,7 +1017,7 @@ fn render_inner(pins: &serde_json::Value, fixture: &str) -> Result<String, Strin
             .unwrap_or_default();
         let list = serde_json::to_string(&names).unwrap_or_else(|_| "[]".to_string());
         let inline = format!(
-            "(function(){{var names={list};var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){{root.dataset.theme=name;if(button){{button.textContent='Theme: '+name;}}try{{localStorage.setItem(key,name);}}catch(e){{}}}}var current=root.dataset.theme;try{{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){{current=saved;}}}}catch(e){{}}if(names.indexOf(current)<0){{current=names[0]||current;}}apply(current);if(button){{button.addEventListener('click',function(){{var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);}});}}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){{root.dataset.motionPreference='reduced';}}}})();"
+            "(function(){{var names={list};var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){{root.dataset.theme=name;if(button){{button.textContent='Theme: '+name;}}var label=document.getElementById('theme-current');if(label){{label.textContent=name;}}try{{localStorage.setItem(key,name);}}catch(e){{}}}}var current=root.dataset.theme;try{{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){{current=saved;}}}}catch(e){{}}if(names.indexOf(current)<0){{current=names[0]||current;}}apply(current);if(button){{button.addEventListener('click',function(){{var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);}});}}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){{root.dataset.motionPreference='reduced';}}}})();"
         );
         out.push_str(&format!("  <script id=\"popit-theme-switch\">{}</script>\n", inline));
     }
@@ -966,12 +1227,13 @@ fn repo_root() -> std::path::PathBuf {
 /// Roots that are not a page tree this door owes. A pin file under a lane checkout is the office page
 /// in another checkout, a frozen record is what a past run rendered, a drop area is not a page and a
 /// patch record is markup a patch left behind. One list, one reason per root, quoted by a selftest row.
-const NOT_A_PAGE_TREE: [(&str, &str); 5] = [
+const NOT_A_PAGE_TREE: [(&str, &str); 6] = [
     ("lives", "a lane checkout, whose page is audited at its office path"),
     ("evidence", "a frozen record of a past run, not a live page"),
     ("upload", "a drop area for uploads, not a door page"),
     ("probes/patches", "a kept patch record, not a page the door owes"),
     ("probes/2026-12-15-ruan-doc-audit", "a frozen record of a past document audit, not a live page"),
+    ("projects/hero-retarget-workbench-family/landing", "a retired copy the owner left untouched"),
 ];
 
 fn relative_to_root(path: &Path) -> String {
@@ -1201,6 +1463,16 @@ pub fn selftest() -> Vec<(bool, &'static str, String)> {
                 "a-themed-page-is-emitted-from-its-settings",
                 format!("{} bytes", html.len()),
             ));
+            let settings_window = html.contains("data-contour=\"window\"")
+                && html.contains("data-window=\"popit-settings-package\"")
+                && html.contains("class=\"settings surface-motion\"")
+                && html.contains("class=\"settings-section-head\"")
+                && html.contains("class=\"settings-row settings-row-text\"");
+            rows.push((
+                settings_window,
+                "a-themed-page-is-a-settings-window",
+                format!("{} bytes", html.len()),
+            ));
         }
         Err(error) => rows.push((false, "a-themed-page-is-emitted-from-its-settings", error)),
     }
@@ -1328,7 +1600,7 @@ pub fn selftest() -> Vec<(bool, &'static str, String)> {
         format!("{} pins file(s) walked; the probe planted under lives/probe-skip/tree is not one", walked.len()),
     ));
     rows.push((
-        NOT_A_PAGE_TREE.len() == 5,
+        NOT_A_PAGE_TREE.len() == 6,
         "the-page-walks-name-the-roots-they-skip",
         NOT_A_PAGE_TREE.iter().map(|(root, why)| format!("{root}: {why}")).collect::<Vec<_>>().join("; "),
     ));

@@ -9,191 +9,245 @@
   <link rel="stylesheet" href="./contour-theme.css">
   <link rel="stylesheet" href="./pages.css">
   <style id="popit-settings">
-    html, body { margin: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-ink, #e8edf2); font: 16px/1.55 system-ui, sans-serif; }
-    body main, body .bar { max-width: 720px; margin: 0 auto; padding: 20px; }
-    .surface { background: var(--popit-surface, rgba(255,255,255,0.06)); border-radius: 14px; }
-    #theme-switch { margin: 12px auto; display: block; padding: 8px 14px; color: var(--popit-fg, #e8edf2); border: 1px solid var(--popit-accent, #6ea8ff); }
-    html[data-theme="dawn"] { --popit-bg: #1a1024; --popit-fg: #f3e8ff; --popit-accent: #f0a6ff; --popit-surface: rgba(255,255,255,0.07); --popit-ground: #1a1024; --popit-ink: #f3e8ff; --popit-primary: #f0a6ff; }
-    html[data-theme="midnight"] { --popit-bg: #0c0e11; --popit-fg: #e8edf2; --popit-accent: #6ea8ff; --popit-surface: rgba(255,255,255,0.06); --popit-ground: #0c0e11; --popit-ink: #e8edf2; --popit-primary: #6ea8ff; }
-    html[data-theme="paper"] { --popit-bg: #f6f1e7; --popit-fg: #1c1a17; --popit-accent: #b25b2a; --popit-surface: rgba(0,0,0,0.05); --popit-ground: #f6f1e7; --popit-ink: #1c1a17; --popit-primary: #b25b2a; }
+    :root { color-scheme: light dark; }
+    html, body { margin: 0; padding: 0; background: var(--popit-ground, #0c0e11); color: var(--popit-text, #d9c9a6); font: 14px/1.5 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    body { padding: 28px 16px 40px; }
+    .settings-window { position: relative; max-width: 820px; margin: 0 auto; padding: 16px 18px 18px; background-color: var(--popit-secondary, var(--popit-surface, #14100b)); background-image: radial-gradient(170% 120% at 18% -10%, rgba(255,255,255,0.12), transparent 62%), linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.44)); color: var(--popit-text, #d9c9a6); isolation: isolate; animation: settings-in var(--popit-t-med, 220ms) cubic-bezier(0.22, 1.18, 0.36, 1) both; }
+    .settings-window .bar { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; max-width: none; margin: 0; padding: 0 0 12px; background: none; border: 0; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); border-radius: 0; user-select: none; }
+    .settings-window .bar .mark { color: var(--popit-primary, #b08d57); font-size: 14px; line-height: 1; }
+    .settings-window .bar h1 { margin: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--popit-title, var(--popit-emphasis, #e2c188)); }
+    .settings-window .bar .status { flex: none; margin: 0; padding: 2px 7px 1px; border: 1px solid var(--popit-line, rgba(176,141,87,0.32)); background: rgba(0,0,0,0.18); color: var(--popit-muted, #9c8a6b); font-family: Consolas, ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-window .bar .popit-button { flex: none; height: 26px; min-height: 26px; padding: 0 8px; color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+    .settings-window .settings { position: relative; margin-top: 12px; padding: 12px 14px 14px; background-color: var(--popit-secondary, var(--popit-surface, #14100b)); background-image: radial-gradient(170% 120% at 18% -10%, rgba(255,255,255,0.10), transparent 62%), linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.32)); color: var(--popit-text, #d9c9a6); }
+    .settings-head { display: flex; align-items: center; gap: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); color: var(--popit-title, var(--popit-emphasis, #e2c188)); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+    .settings-register { color: var(--popit-muted, #9c8a6b); font-weight: 400; letter-spacing: 0.12em; }
+    .settings-pane { margin-top: 12px; }
+    .settings-section-head { display: flex; justify-content: space-between; gap: 8px; color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+    .settings-section-head span:last-child { color: var(--popit-title, var(--popit-emphasis, #e2c188)); font-weight: 400; letter-spacing: 0.04em; text-transform: none; }
+    .settings-rule { margin-top: 10px; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); }
+    .settings-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .settings-row-text { display: block; margin-top: 4px; }
+    .settings-row-text p { margin: 0; }
+    .settings-row-fine p { margin: 0; color: var(--popit-muted, #9c8a6b); font-family: Consolas, ui-monospace, monospace; font-size: 10px; }
+    .settings-row-actions .popit-button { min-height: 29px; padding: 3px 9px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-row-steps ol { margin: 0; padding-left: 18px; }
+    .settings-row-steps li { margin: 2px 0; }
+    .settings-row-table { display: block; overflow-x: auto; padding: 4px; background: rgba(0,0,0,0.16); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--popit-line, rgba(176,141,87,0.32)); }
+    th { color: var(--popit-muted, #9c8a6b); font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    td { color: var(--popit-text, #d9c9a6); }
+    .settings-choice { min-width: 160px; min-height: 29px; padding: 3px 10px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .settings-window #theme-switch { display: inline-flex; align-items: center; margin: 0; padding: 3px 10px; background: none; border: 0; border-radius: 0; color: var(--popit-text, #d9c9a6); cursor: pointer; }
+    .settings-window .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: none; margin: 12px 0 0; padding: 10px 12px; background: none; border: 0; border-top: 1px solid var(--popit-line, rgba(176,141,87,0.32)); border-radius: 0; }
+    .settings-window .foot a { color: var(--popit-tertiary, var(--popit-accent, #d9c9a6)); }
+    a { color: var(--popit-tertiary, var(--popit-accent, #d9c9a6)); }
+    @keyframes settings-in { from { opacity: 0; transform: translateY(-5px) scale(0.985); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .settings-window { animation: none; } }
+    html[data-motion-preference="reduced"] .settings-window { animation: none; }
+    html[data-theme="dawn"] { --popit-bg: #1a1024; --popit-ground: #1a1024; --popit-fg: #f3e8ff; --popit-ink: #f3e8ff; --popit-text: #f3e8ff; --popit-surface: rgba(255,255,255,0.07); --popit-secondary: #24152f; --popit-accent: #f0a6ff; --popit-primary: #f0a6ff; --popit-tertiary: #ffc4e8; --popit-emphasis: #ffd9f2; --popit-title: #ffe8fa; --popit-muted: #b7a3c9; --popit-line: rgba(240,166,255,0.34); --popit-deep: #100818; }
+    html[data-theme="midnight"] { --popit-bg: #0c0e11; --popit-ground: #0c0e11; --popit-fg: #e8edf2; --popit-ink: #e8edf2; --popit-text: #e8edf2; --popit-surface: rgba(255,255,255,0.06); --popit-secondary: #131923; --popit-accent: #6ea8ff; --popit-primary: #6ea8ff; --popit-tertiary: #9cc4ff; --popit-emphasis: #b8d4ff; --popit-title: #d6e5ff; --popit-muted: #8b98ad; --popit-line: rgba(110,168,255,0.34); --popit-deep: #080a0c; }
+    html[data-theme="paper"] { --popit-bg: #f6f1e7; --popit-ground: #f6f1e7; --popit-fg: #1c1a17; --popit-ink: #1c1a17; --popit-text: #1c1a17; --popit-surface: rgba(0,0,0,0.05); --popit-secondary: #fffaf0; --popit-accent: #b25b2a; --popit-primary: #b25b2a; --popit-tertiary: #8a4a22; --popit-emphasis: #6b3416; --popit-title: #4a2410; --popit-muted: #756b5e; --popit-line: rgba(178,91,42,0.34); --popit-deep: #e6ddcc; }
   </style>
 </head>
 <body>
-  <header class="bar surface" data-contour="card">
-    <div class="mark surface" data-contour="card" aria-hidden="true"></div>
-    <div class="title">
+  <section class="settings-window" data-contour="window" data-window="popit-settings-package" data-settings="popit.settings/1" aria-label="Deadlock Model Forge">
+    <header class="bar" data-contour="card" data-region="bar">
+      <span class="mark" aria-hidden="true">&#9670;</span>
       <h1>Deadlock Model Forge</h1>
-      <p id="state" class="state">family page writer</p>
-    </div>
-    <button id="tools" class="ghost popit-button surface" data-contour="card" type="button" title="Open the tools page">Tools</button>
-    <button id="docs" class="ghost popit-button surface" data-contour="card" type="button" title="Open the readme page">Readme</button>
-  </header>
-
-  <section class="notice surface" data-contour="card">
-    <h2>Two machine rule</h2>
-<p>The courts use two machines.</p>
-<p>The Windows machine runs Freebuff Desktop.</p>
-<p>The Windows machine is primary.</p>
-<p>The Debian machine is the secondary.</p>
-<p>A civilian like Marlowe moves the halo mouse.</p>
-<p>Marlowe opens Freebuff on the Debian machine.</p>
-<p>Marlowe reads every turn in full.</p>
-<p>Extreme cases can use a family device like Mako.</p>
-<p>Mako reads the chain of thought in the Android app.</p>
-<p>The desktop app hid its chain of thought.</p>
-  </section>
-
-  <button id="theme-switch" class="popit-button surface" data-contour="card" type="button" aria-label="Switch theme">Switch theme</button>
-  <main class="steps surface" data-contour="card">
+      <p id="state" class="status" data-contour="card" data-state="live">family page writer</p>
+      <button id="tools" class="ghost popit-button surface" data-contour="card" type="button" title="Open the tools page">Tools</button>
+      <button id="docs" class="ghost popit-button surface" data-contour="card" type="button" title="Open the readme page">Readme</button>
+    </header>
+    <section class="settings surface-motion" data-contour="card" role="region" aria-label="Settings">
+      <div class="settings-head"><span>Settings</span><span class="settings-register">page surface</span></div>
+      <section class="settings-pane" data-settings-pane="theme">
+        <div class="settings-section-head"><span>Theme</span><span id="theme-current">midnight</span></div>
+        <div class="settings-row" role="group" aria-label="Theme">
+          <button id="theme-switch" class="popit-button surface settings-choice" data-contour="card" type="button" aria-label="Switch theme">Switch theme</button>
+        </div>
+      </section>
+      <section class="settings-pane notice" aria-label="Two machine rule">
+        <div class="settings-section-head"><span>Two machine rule</span></div>
+        <div class="settings-row settings-row-text"><p>The courts use two machines.</p></div>
+        <div class="settings-row settings-row-text"><p>The Windows machine runs Freebuff Desktop.</p></div>
+        <div class="settings-row settings-row-text"><p>The Windows machine is primary.</p></div>
+        <div class="settings-row settings-row-text"><p>The Debian machine is the secondary.</p></div>
+        <div class="settings-row settings-row-text"><p>A civilian like Marlowe moves the halo mouse.</p></div>
+        <div class="settings-row settings-row-text"><p>Marlowe opens Freebuff on the Debian machine.</p></div>
+        <div class="settings-row settings-row-text"><p>Marlowe reads every turn in full.</p></div>
+        <div class="settings-row settings-row-text"><p>Extreme cases can use a family device like Mako.</p></div>
+        <div class="settings-row settings-row-text"><p>Mako reads the chain of thought in the Android app.</p></div>
+        <div class="settings-row settings-row-text"><p>The desktop app hid its chain of thought.</p></div>
+      </section>
+    <section class="settings-pane">
+      <div class="settings-row settings-row-text">
 <p>Deadlock Model Forge builds item.</p>
-<p>models from game data.</p>
-<p>Every page in this repo.</p>
-<p>comes from the one family.</p>
-<p>page writer.</p>
-<p>The door delivers the writer.</p>
-<p>at one revision.</p>
-<p>The pins carry the page.</p>
-<p>text and the Settings themes.</p>
-    <h2>One writer</h2>
+      <p>models from game data.</p>
+      <p>Every page in this repo.</p>
+      <p>comes from the one family.</p>
+      <p>page writer.</p>
+      <p>The door delivers the writer.</p>
+      <p>at one revision.</p>
+      <p>The pins carry the page.</p>
+      <p>text and the Settings themes.</p>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>One writer</span></div>
+      <div class="settings-row settings-row-text">
 <p>The Basement Chat PWA and.</p>
-<p>Share one writer.</p>
-<p>That writer is the door.</p>
-<p>page verb.</p>
-<p>It holds the popit app.</p>
-<p>look and the Settings theme.</p>
-<p>palettes.</p>
-<p>A theme switch sits on.</p>
-<p>every page.</p>
-<p>The browser stores the choice.</p>
-<p>and restores it on the.</p>
-<p>next visit.</p>
-    <div class="act">
-      <a class="popit-button surface" data-contour="card" href="./readme.html"><span>Readme</span></a>
-      <a class="popit-button surface" data-contour="card" href="./build.html"><span>Build</span></a>
-      <a class="popit-button surface" data-contour="card" href="./status.html"><span>Status</span></a>
-      <a class="popit-button surface" data-contour="card" href="./faq.html"><span>FAQ</span></a>
-    </div>
-    <h2>What the pages share</h2>
-    <h2>Page set</h2>
-    <div class="scroll surface" data-contour="card">
-      <table>
-        <thead><tr><th>Page</th>
-<th>Source</th>
-<th>Writer</th>
-</tr></thead>
-        <tbody>
-          <tr>
-            <td>Landing</td>
-            <td>pages.pins.json</td>
-            <td>door page verb</td>
-          </tr>
-          <tr>
-            <td>Build</td>
-            <td>pages.pins.json</td>
-            <td>door page verb</td>
-          </tr>
-          <tr>
-            <td>Status</td>
-            <td>pages.pins.json</td>
-            <td>door page verb</td>
-          </tr>
-          <tr>
-            <td>FAQ</td>
-            <td>pages.pins.json</td>
-            <td>door page verb</td>
-          </tr>
-          <tr>
-            <td>Readme</td>
-            <td>pages.pins.json</td>
-            <td>door page verb</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <h2>How the writer is</h2>
-    <h2>Pinned path</h2>
-    <ol>
-<li>A repo records one writer.</li>
-<li>pin.</li>
-<li>CI fetches that pin through.</li>
-<li>the door.</li>
-<li>The writer emits every page.</li>
-<li>from pins.</li>
-<li>The check proves each page.</li>
-<li>matches its pins.</li>
-<li>The pages publish from the.</li>
-<li>emitted bytes.</li>
-    </ol>
-    <h2>Theme palettes</h2>
+      <p>Share one writer.</p>
+      <p>That writer is the door.</p>
+      <p>page verb.</p>
+      <p>It holds the popit app.</p>
+      <p>look and the Settings theme.</p>
+      <p>palettes.</p>
+      <p>A theme switch sits on.</p>
+      <p>every page.</p>
+      <p>The browser stores the choice.</p>
+      <p>and restores it on the.</p>
+      <p>next visit.</p>
+      </div>
+      <div class="settings-row settings-row-actions">
+        <a class="popit-button surface" data-contour="card" href="./readme.html"><span>Readme</span></a>
+        <a class="popit-button surface" data-contour="card" href="./build.html"><span>Build</span></a>
+        <a class="popit-button surface" data-contour="card" href="./status.html"><span>Status</span></a>
+        <a class="popit-button surface" data-contour="card" href="./faq.html"><span>FAQ</span></a>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>What the pages share</span></div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Page set</span></div>
+      <div class="settings-row settings-row-table surface scroll surface-motion" data-contour="card">
+        <table>
+          <thead><tr><th>Page</th><th>Source</th><th>Writer</th></tr></thead>
+          <tbody>
+            <tr><td>Landing</td><td>pages.pins.json</td><td>door page verb</td></tr>
+            <tr><td>Build</td><td>pages.pins.json</td><td>door page verb</td></tr>
+            <tr><td>Status</td><td>pages.pins.json</td><td>door page verb</td></tr>
+            <tr><td>FAQ</td><td>pages.pins.json</td><td>door page verb</td></tr>
+            <tr><td>Readme</td><td>pages.pins.json</td><td>door page verb</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>How the writer is</span></div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Pinned path</span></div>
+      <div class="settings-row settings-row-steps">
+        <ol>
+          <li>A repo records one writer.</li>
+          <li>pin.</li>
+          <li>CI fetches that pin through.</li>
+          <li>the door.</li>
+          <li>The writer emits every page.</li>
+          <li>from pins.</li>
+          <li>The check proves each page.</li>
+          <li>matches its pins.</li>
+          <li>The pages publish from the.</li>
+          <li>emitted bytes.</li>
+        </ol>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Theme palettes</span></div>
+      <div class="settings-row settings-row-text">
 <p>The Settings document names a.</p>
-<p>theme, a frame, a material.</p>
-<p>and a motion profile.</p>
-<p>The writer emits those values.</p>
-<p>as page attributes.</p>
-<p>It emits each palette as.</p>
-<p>CSS colour roles.</p>
-<p>The switch cycles the named.</p>
-<p>themes in order.</p>
-<p>Midnight is dark and blue.</p>
-<p>Paper is warm and light.</p>
-<p>Dawn is violet and pink.</p>
-    <h2>Contour and control sheet</h2>
+      <p>theme, a frame, a material.</p>
+      <p>and a motion profile.</p>
+      <p>The writer emits those values.</p>
+      <p>as page attributes.</p>
+      <p>It emits each palette as.</p>
+      <p>CSS colour roles.</p>
+      <p>The switch cycles the named.</p>
+      <p>themes in order.</p>
+      <p>Midnight is dark and blue.</p>
+      <p>Paper is warm and light.</p>
+      <p>Dawn is violet and pink.</p>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Contour and control sheet</span></div>
+      <div class="settings-row settings-row-text">
 <p>Every surface carries the family.</p>
-<p>contour.</p>
-<p>The controls come from controls.</p>
-<p>css.</p>
-<p>The contour runtime draws each.</p>
-<p>card and button.</p>
-<p>The writer audit refuses a.</p>
-<p>page that drops the contour.</p>
-<p>The audit runs on pages.</p>
-<p>this writer emitted and on.</p>
-<p>pages any other writer emitted.</p>
-    <h2>Scroll</h2>
+      <p>contour.</p>
+      <p>The controls come from controls.</p>
+      <p>css.</p>
+      <p>The contour runtime draws each.</p>
+      <p>card and button.</p>
+      <p>The writer audit refuses a.</p>
+      <p>page that drops the contour.</p>
+      <p>The audit runs on pages.</p>
+      <p>this writer emitted and on.</p>
+      <p>pages any other writer emitted.</p>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Scroll</span></div>
+      <div class="settings-row settings-row-text">
 <p>Is long on purpose.</p>
-<p>The proof scrolls from the.</p>
-<p>top to the footer.</p>
-<p>Each section holds real pinned.</p>
-<p>text.</p>
-<p>Each section stays readable in.</p>
-<p>every theme.</p>
-<p>The footer sits at the.</p>
-<p>end of the page.</p>
-    <h2>More sections</h2>
+      <p>The proof scrolls from the.</p>
+      <p>top to the footer.</p>
+      <p>Each section holds real pinned.</p>
+      <p>text.</p>
+      <p>Each section stays readable in.</p>
+      <p>every theme.</p>
+      <p>The footer sits at the.</p>
+      <p>end of the page.</p>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>More sections</span></div>
+      <div class="settings-row settings-row-text">
 <p>Section one describes the shared.</p>
-<p>writer.</p>
-<p>Section two lists the page.</p>
-<p>set.</p>
-<p>Section three lists the pinned.</p>
-<p>steps.</p>
-<p>Section four names the themes.</p>
-<p>Section five describes the contour..</p>
-<p>Section six describes the proof.</p>
-<p>scroll.</p>
+      <p>writer.</p>
+      <p>Section two lists the page.</p>
+      <p>set.</p>
+      <p>Section three lists the pinned.</p>
+      <p>steps.</p>
+      <p>Section four names the themes.</p>
+      <p>Section five describes the contour..</p>
+      <p>Section six describes the proof.</p>
+      <p>scroll.</p>
+      </div>
+      <div class="settings-row settings-row-text">
 <p>Section seven repeats the shared.</p>
-<p>promise.</p>
-<p>One writer emits every page.</p>
-<p>No repo keeps a copy.</p>
-<p>of the renderer.</p>
-<p>No person types page HTML.</p>
-<p>by hand.</p>
-<p>No bare skeleton ships to.</p>
-<p>a project.</p>
-    <h2>Footer note</h2>
+      <p>promise.</p>
+      <p>One writer emits every page.</p>
+      <p>No repo keeps a copy.</p>
+      <p>of the renderer.</p>
+      <p>No person types page HTML.</p>
+      <p>by hand.</p>
+      <p>No bare skeleton ships to.</p>
+      <p>a project.</p>
+      </div>
+    </section>
+    <section class="settings-pane">
+      <div class="settings-section-head"><span>Footer note</span></div>
+      <div class="settings-row settings-row-text">
 <p>The proving case is Deadlock.</p>
-<p>Model Forge.</p>
-<p>Its pages are new.</p>
-<p>The landing, build, status.</p>
-<p>FAQ and readme pages all.</p>
-<p>come from this pins file.</p>
-<p>The writer emits each page.</p>
-<p>in the family look.</p>
+      <p>Model Forge.</p>
+      <p>Its pages are new.</p>
+      <p>The landing, build, status.</p>
+      <p>FAQ and readme pages all.</p>
+      <p>come from this pins file.</p>
+      <p>The writer emits each page.</p>
+      <p>in the family look.</p>
+      </div>
+      <div class="settings-row settings-row-fine">
 <p class="fine">Rendered by the door page.</p>
-<p class="fine">writer.</p>
-<p class="fine">Pins are the only source.</p>
-  </main>
-
-  <script id="popit-theme-switch">(function(){var names=["dawn","midnight","paper"];var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){root.dataset.theme=name;if(button){button.textContent='Theme: '+name;}try{localStorage.setItem(key,name);}catch(e){}}var current=root.dataset.theme;try{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){current=saved;}}catch(e){}if(names.indexOf(current)<0){current=names[0]||current;}apply(current);if(button){button.addEventListener('click',function(){var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);});}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){root.dataset.motionPreference='reduced';}})();</script>
+      <p class="fine">writer.</p>
+      <p class="fine">Pins are the only source.</p>
+      </div>
+    </section>
+    </section>
+  </section>
+  <script id="popit-theme-switch">(function(){var names=["dawn","midnight","paper"];var root=document.documentElement;var key='popit.theme';var button=document.getElementById('theme-switch');function apply(name){root.dataset.theme=name;if(button){button.textContent='Theme: '+name;}var label=document.getElementById('theme-current');if(label){label.textContent=name;}try{localStorage.setItem(key,name);}catch(e){}}var current=root.dataset.theme;try{var saved=localStorage.getItem(key);if(saved&&names.indexOf(saved)>=0){current=saved;}}catch(e){}if(names.indexOf(current)<0){current=names[0]||current;}apply(current);if(button){button.addEventListener('click',function(){var next=names[(names.indexOf(root.dataset.theme)+1)%names.length];apply(next);});}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){root.dataset.motionPreference='reduced';}})();</script>
   <script src="./contour-audit.js"></script>
   <script type="module" src="./contour-boot.js"></script>
 </body>
